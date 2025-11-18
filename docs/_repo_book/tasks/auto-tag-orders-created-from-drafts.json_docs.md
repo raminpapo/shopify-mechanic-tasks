@@ -1,0 +1,109 @@
+# auto-tag-orders-created-from-drafts.json
+
+## File Metadata
+
+- **Path**: `tasks/auto-tag-orders-created-from-drafts.json`
+- **Type**: JSON
+- **Size**: 3237 bytes (57 lines, ~337 words)
+- **Last Modified**: 2025-11-18T08:15:27.000Z
+
+## Original Source
+
+```json
+{
+  "docs": "This task monitors for newly-created orders, and auto-tags any that were originally based on a Shopify draft order, using the tag of your choice.",
+  "halt_action_run_sequence_on_error": false,
+  "name": "Auto-tag orders created from drafts",
+  "online_store_javascript": null,
+  "options": {
+    "tag_to_add__required": "from-draft"
+  },
+  "order_status_javascript": null,
+  "perform_action_runs_in_sequence": false,
+  "preview_event_definitions": [
+    {
+      "description": "An order with an app name of \"Draft Orders\"",
+      "event_attributes": {
+        "topic": "shopify/orders/create",
+        "data": {
+          "id": 1234567890,
+          "admin_graphql_api_id": "gid://shopify/Order/1234567890",
+          "source_name": "1830279"
+        }
+      }
+    },
+    {
+      "description": "An order with a source name of \"shopify_draft_order\"",
+      "event_attributes": {
+        "topic": "shopify/orders/create",
+        "data": {
+          "id": 1234567890,
+          "admin_graphql_api_id": "gid://shopify/Order/1234567890",
+          "source_name": "shopify_draft_order"
+        }
+      }
+    },
+    {
+      "description": "An order that does not qualify",
+      "event_attributes": {
+        "topic": "shopify/orders/create",
+        "data": {
+          "id": 1234567890,
+          "admin_graphql_api_id": "gid://shopify/Order/1234567890",
+          "source_name": "web"
+        }
+      }
+    }
+  ],
+  "script": "{% assign order_qualifies = false %}\n\n{% if order.source_name == \"shopify_draft_order\" %}\n  {% assign order_qualifies = true %}\n{% elsif order.source_name == \"1830279\" %}\n  {% comment %}\n    1830279 is the ID of the \"Shopify Web\" app. If we're seeing it here, it means that\n    the order was created via the /admin area.\n  {% endcomment %}\n\n  {% capture query %}\n    query {\n      order(id: {{ order.admin_graphql_api_id | json }}) {\n        app {\n          name\n        }\n      }\n    }\n  {% endcapture %}\n\n  {% assign result = query | shopify %}\n\n  {% if event.preview %}\n    {% capture result_json %}\n      {\n        \"data\": {\n          \"order\": {\n            \"app\": {\n              \"name\": \"Draft Orders\"\n            }\n          }\n        }\n      }\n    {% endcapture %}\n\n    {% assign result = result_json | parse_json %}\n  {% endif %}\n\n  {% if result.data.order.app.name == \"Draft Orders\" %}\n    {% assign order_qualifies = true %}\n  {% else %}\n    {% log message: \"Order does not qualify\",\n        order_source_name: order.source_name,\n        order_app_name: result.data.order.app.name %}\n  {% endif %}\n{% else %}\n  {% log message: \"Order does not qualify\",\n      order_source_name: order.source_name %}\n{% endif %}\n\n{% if order_qualifies %}\n  {% action \"shopify\" %}\n    mutation {\n      tagsAdd(\n        id: {{ order.admin_graphql_api_id | json }}\n        tags: {{ options.tag_to_add__required | json }}\n      ) {\n        userErrors {\n          field\n          message\n        }\n      }\n    }\n  {% endaction %}\n{% endif %}",
+  "subscriptions": [
+    "shopify/orders/create"
+  ],
+  "subscriptions_template": "shopify/orders/create",
+  "tags": [
+    "Auto-Tag",
+    "Draft Orders",
+    "Orders"
+  ]
+}
+
+```
+
+## High-Level Overview
+
+This JSON file contains configuration data with 12 top-level keys. Name: "Auto-tag orders created from drafts". 
+
+## Detailed Analysis
+
+**JSON Structure:**
+
+- `docs`: string
+- `halt_action_run_sequence_on_error`: boolean
+- `name`: string
+- `online_store_javascript`: object
+- `options`: object
+- `order_status_javascript`: object
+- `perform_action_runs_in_sequence`: boolean
+- `preview_event_definitions`: Array
+- `script`: string
+- `subscriptions`: Array
+
+## Key Components
+
+See detailed analysis above for component breakdown.
+
+## Usage and Examples
+
+Usage depends on the project context. See related files for integration examples.
+
+## Dependencies and Related Files
+
+No explicit dependencies detected.
+
+## Security and Performance Notes
+
+No obvious security concerns detected in automated scan.
+
+## Testing and Validation
+
+Testing should be performed according to project standards.

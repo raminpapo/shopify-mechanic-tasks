@@ -1,0 +1,173 @@
+# script.liquid
+
+## File Metadata
+
+- **Path**: `docs/add-all-products-to-a-certain-sales-channel/script.liquid`
+- **Type**: Liquid Template
+- **Size**: 3672 bytes (132 lines, ~398 words)
+- **Last Modified**: 2025-11-18T08:15:27.000Z
+
+## Original Source
+
+```liquid
+{% assign sales_channel_names = options.sales_channel_names__required_array %}
+{% assign products_query = options.only_publish_products_matching_this_query %}
+{% assign test_mode = options.test_mode__boolean %}
+
+{% capture query %}
+  query {
+    publications(first: 250) {
+      nodes {
+        id
+        name
+      }
+    }
+  }
+{% endcapture %}
+
+{% assign result = query | shopify %}
+
+{% assign publications = array %}
+
+{% for publication in result.data.publications.nodes %}
+  {% if sales_channel_names contains publication.name %}
+    {% assign publications[publications.size] = publication %}
+  {% endif %}
+{% endfor%}
+
+{% if event.preview %}
+  {% assign publications[0] = hash %}
+  {% assign publications[0]["id"] = "gid://shopify/Publication/1234567890" %}
+  {% assign publications[0]["name"] = sales_channel_names.first %}
+{% endif %}
+
+{% if publications.size != sales_channel_names.size %}
+  {% log
+    publications_named: sales_channel_names,
+    publications_available: result.data.publications.nodes,
+    publications_matched: publications
+  %}
+  {% error "Unable to find all configured publications. Double-check your task configuration." %}
+{% endif %}
+
+{% if event.topic == "mechanic/user/trigger" or event.topic contains "mechanic/scheduler/" %}
+  {% capture bulk_operation_query %}
+    query {
+      products (
+        query: {{ products_query | json }}
+      ) {
+        edges {
+          node {
+            __typename
+            id
+            {% for publication in publications %}
+              publishedOnPublication{{ forloop.index }}: publishedOnPublication(
+                publicationId: {{ publication.id | json }}
+              )
+            {% endfor %}
+          }
+        }
+      }
+    }
+  {% endcapture %}
+
+  {% action "shopify" %}
+    mutation {
+      bulkOperationRunQuery(
+        query: {{ bulk_operation_query | json }}
+      ) {
+        bulkOperation {
+          id
+          status
+        }
+        userErrors {
+          field
+          message
+        }
+      }
+    }
+  {% endaction %}
+
+{% elsif event.topic == "mechanic/shopify/bulk_operation" %}
+  {% if event.preview %}
+    {% capture jsonl_string %}
+      {"__typename":"Product","id":"gid://shopify/Product/1234567890"}
+    {% endcapture %}
+
+    {% assign bulkOperation = hash %}
+    {% assign bulkOperation["objects"] = jsonl_string | parse_jsonl %}
+  {% endif %}
+
+  {% assign products = bulkOperation.objects | where: "__typename", "Product" %}
+  {% assign product_ids_and_publication_ids = array %}
+
+  {% for product in products %}
+    {% for publication in publications %}
+      {% assign published_key = "publishedOnPublication" | append: forloop.index %}
+
+      {% unless product[published_key] %}
+        {% assign pair = array %}
+        {% assign pair[0] = product.id %}
+        {% assign pair[1] = publication.id %}
+        {% assign product_ids_and_publication_ids[product_ids_and_publication_ids.size] = pair %}
+      {% endunless %}
+    {% endfor %}
+  {% endfor %}
+
+  {% if test_mode %}
+    {% log
+      message: "Test mode: publishing actions logged only.",
+      publishing_actions_count: product_ids_and_publication_ids.size,
+      product_ids_and_publication_ids: product_ids_and_publication_ids
+    %}
+
+  {% else %}
+    {% for keyval in product_ids_and_publication_ids %}
+      {% action "shopify" %}
+        mutation {
+          publishablePublish(
+            id: {{ keyval[0] | json }}
+            input: {
+              publicationId: {{ keyval[1] | json }}
+            }
+          ) {
+            userErrors {
+              field
+              message
+            }
+          }
+        }
+      {% endaction %}
+    {% endfor %}
+  {% endif %}
+{% endif %}
+
+```
+
+## High-Level Overview
+
+Source file containing 132 lines of code.
+
+## Detailed Analysis
+
+Detailed analysis varies by file type. See source code above for full content.
+
+## Key Components
+
+See detailed analysis above for component breakdown.
+
+## Usage and Examples
+
+Usage depends on the project context. See related files for integration examples.
+
+## Dependencies and Related Files
+
+No explicit dependencies detected.
+
+## Security and Performance Notes
+
+No obvious security concerns detected in automated scan.
+
+## Testing and Validation
+
+Testing should be performed according to project standards.

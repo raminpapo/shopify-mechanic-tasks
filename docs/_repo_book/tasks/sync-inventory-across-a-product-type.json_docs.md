@@ -1,0 +1,76 @@
+# sync-inventory-across-a-product-type.json
+
+## File Metadata
+
+- **Path**: `tasks/sync-inventory-across-a-product-type.json`
+- **Type**: JSON
+- **Size**: 12627 bytes (24 lines, ~1159 words)
+- **Last Modified**: 2025-11-18T08:15:27.000Z
+
+## Original Source
+
+```json
+{
+  "docs": "Useful for custom orders, this task lets you offer multiple product and variant listings for what is ultimately the same stock. A purchase for a single product leads to the inventory for all other listings, of the same product type, being lowered by the amount ordered.\n\n### Getting started\n\n1. Populate the list of product types that you'd like this task to monitor.\n2. In the Shopify admin, navigate to the Products > Inventory area. For the first product type that you've chosen, search for all inventory items with that specific type, and ensure that all inventory items have the same \"available\" level. Repeat for each additional product type you're using.\n3. Back in Mechanic, click the \"Run task\" button. Mechanic will scan your product types, and cache the current available inventory for each one.\n4. Wait! :) Every ten minutes, Mechanic will check your inventory, and make any adjustments necessary to keep everything in sync. For example, if three different inventory items - within the same product type - are each sold three different times, Mechanic will ensure that each of those items are lowered by a further 6, and that all others are lowered by 9.\n\n### Notes\n\n* This task only counts and adjusts available inventory at the default location configured in Shopify.\n* By default, Mechanic will check your inventory every 10 minutes. Feel free to change that subscription to \"mechanic/scheduler/hourly\", or [something else that suits your needs](https://learn.mechanic.dev/platform/events/topics#scheduler).",
+  "halt_action_run_sequence_on_error": false,
+  "name": "Sync inventory across a product type",
+  "online_store_javascript": null,
+  "options": {
+    "product_types_to_monitor__array_required": null,
+    "only_sync_active_products__boolean": true
+  },
+  "order_status_javascript": null,
+  "perform_action_runs_in_sequence": false,
+  "script": "{% assign product_types = options.product_types_to_monitor__array_required %}\n{% assign only_sync_active_products = options.only_sync_active_products__boolean %}\n\n{% assign primary_location = shop.locations[shop.primary_location_id] %}\n\n{% if event.topic == \"mechanic/user/trigger\" %}\n  {% for product_type in product_types %}\n    {% assign available_quantites = array %}\n    {% assign cursor = nil %}\n\n    {% capture search_query -%}\n      location_id:{{ shop.primary_location_id }} product_type:{{ product_type | json }} managed:true\n    {%- endcapture %}\n\n    {% if only_sync_active_products %}\n      {% assign search_query = search_query | append: \" product_status:active\" %}\n    {% endif %}\n\n    {% for n in (0..200) %}\n      {% capture query %}\n        query {\n          productVariants(\n            first: 200\n            query: {{ search_query | json }}\n            after: {{ cursor | json }}\n          ) {\n            pageInfo {\n              hasNextPage\n              endCursor\n            }\n            nodes {\n              inventoryItem {\n                id\n                inventoryLevel(locationId: {{ primary_location.admin_graphql_api_id | json }}) {\n                  quantities(names: \"available\") {\n                    name\n                    quantity\n                  }\n                }\n              }\n            }\n          }\n        }\n      {% endcapture %}\n\n      {% assign result = query | shopify %}\n\n      {% if event.preview %}\n        {% capture result_json %}\n          {\n            \"data\": {\n              \"productVariants\": {\n                \"nodes\": [\n                  {\n                    \"id\": \"gid://shopify/ProductVariant/1234567890\",\n                    \"inventoryItem\": {\n                      \"inventoryLevel\": {\n                        \"quantities\": [\n                          {\n                            \"name\": \"available\",\n                            \"quantity\": 30\n                          }\n                        ]\n                      }\n                    }\n                  },\n                  {\n                    \"id\": \"gid://shopify/ProductVariant/2345678901\",\n                    \"inventoryItem\": {\n                      \"inventoryLevel\": {\n                        \"quantities\": [\n                          {\n                            \"name\": \"available\",\n                            \"quantity\": 30\n                          }\n                        ]\n                      }\n                    }\n                  }\n                ]\n              }\n            }\n          }\n        {% endcapture %}\n\n        {% assign result = result_json | parse_json %}\n      {% endif %}\n\n      {% for variant in result.data.productVariants.nodes %}\n        {% assign available_quantites = available_quantites | push: variant.inventoryItem.inventoryLevel.quantities.first.quantity %}\n      {% endfor %}\n\n      {% if result.data.productVariants.pageInfo.hasNextPage %}\n        {% assign cursor = result.data.productVariants.pageInfo.endCursor %}\n      {% else %}\n        {% break %}\n      {% endif %}\n    {% endfor %}\n\n    {% assign inventory_total = available_quantites | sum %}\n    {% assign expected_inventory_total = available_quantites.first | times: available_quantites.size %}\n\n    {% if inventory_total != expected_inventory_total %}\n      {% error\n        message: \"Not all inventory levels are in sync. Manually ensure everything is at the same level, then try again.\",\n        product_type: product_type,\n        expected_inventory_total: expected_inventory_total,\n        inventory_total: inventory_total,\n        available_quantites: available_quantites\n      %}\n\n    {% else %}\n      {% assign cache_key = \"inventory_by_product_type:\" | append: product_type | sha256 %}\n      {% action \"cache\", \"set\", cache_key, available_quantites.first %}\n    {% endif %}\n  {% endfor %}\n\n{% elsif event.topic contains \"mechanic/scheduler/\" %}\n  {% for product_type in product_types %}\n    {% assign cache_key = \"inventory_by_product_type:\" | append: product_type | sha256 %}\n    {% assign inventory_old = cache[cache_key] %}\n\n    {% if event.preview %}\n      {% assign inventory_old = 30 %}\n    {% endif %}\n\n    {% if inventory_old == blank %}\n      {% error\n        message: \"The inventory for this product type has not yet been cached. Manually synchronize the inventory for this product type and run this task manually per steps 2 and 3 in the task instructions.\",\n        product_type: product_type\n      %}\n    {% endif %}\n\n    {% assign variants = array %}\n    {% assign available_quantites = array %}\n    {% assign cursor = nil %}\n\n    {% capture search_query -%}\n      location_id:{{ shop.primary_location_id }} product_type:{{ product_type | json }} managed:true\n    {%- endcapture %}\n\n    {% if only_sync_active_products %}\n      {% assign search_query = search_query | append: \" product_status:active\" %}\n    {% endif %}\n\n    {% for n in (0..200) %}\n      {% capture query %}\n        query {\n          productVariants(\n            first: 200\n            query: {{ search_query | json }}\n            after: {{ cursor | json }}\n          ) {\n            pageInfo {\n              hasNextPage\n              endCursor\n            }\n            nodes {\n              id\n              sku\n              inventoryItem {\n                id\n                inventoryLevel(locationId: {{ primary_location.admin_graphql_api_id | json }}) {\n                  quantities(names: \"available\") {\n                    name\n                    quantity\n                  }\n                }\n              }\n            }\n          }\n        }\n      {% endcapture %}\n\n      {% assign result = query | shopify %}\n\n      {% if event.preview %}\n        {% capture result_json %}\n          {\n            \"data\": {\n              \"productVariants\": {\n                \"nodes\": [\n                  {\n                    \"id\": \"gid://shopify/ProductVariant/1234567890\",\n                    \"inventoryItem\": {\n                      \"id\": \"gid://shopify/InventoryItem/1234567890\",\n                      \"inventoryLevel\": {\n                        \"quantities\": [\n                          {\n                            \"name\": \"available\",\n                            \"quantity\": 25\n                          }\n                        ]\n                      }\n                    }\n                  },\n                  {\n                    \"id\": \"gid://shopify/ProductVariant/2345678901\",\n                    \"inventoryItem\": {\n                      \"id\": \"gid://shopify/InventoryItem/2345678901\",\n                      \"inventoryLevel\": {\n                        \"quantities\": [\n                          {\n                            \"name\": \"available\",\n                            \"quantity\": 31\n                          }\n                        ]\n                      }\n                    }\n                  }\n                ]\n              }\n            }\n          }\n        {% endcapture %}\n\n        {% assign result = result_json | parse_json %}\n      {% endif %}\n\n      {% assign variants = result.data.productVariants.nodes | concat: variants %}\n\n      {% if result.data.productVariants.pageInfo.hasNextPage %}\n        {% assign cursor = result.data.productVariants.pageInfo.endCursor %}\n      {% else %}\n        {% break %}\n      {% endif %}\n    {% endfor %}\n\n    {% for variant in variants %}\n      {% assign available_quantites = available_quantites | push: variant.inventoryItem.inventoryLevel.quantities.first.quantity %}\n    {% endfor %}\n\n    {% assign inventory_total_old = inventory_old | times: available_quantites.size %}\n    {% assign inventory_total_new = available_quantites | sum %}\n    {% assign inventory_total_diff = inventory_total_new | minus: inventory_total_old %}\n    {% assign inventory_new = inventory_old | plus: inventory_total_diff %}\n\n    {% log\n      inventory_old: inventory_old,\n      inventory_total_old: inventory_total_old,\n      inventory_total_new: inventory_total_new,\n      inventory_total_diff: inventory_total_diff,\n      inventory_new: inventory_new,\n      product_type: product_type,\n      variants_count: variants.size,\n      variants: variants\n    %}\n\n    {% if inventory_new == inventory_old %}\n      {% log \"No inventory adjustments needed for this product type.\" %}\n      {% continue %}\n    {% endif %}\n\n    {% action \"cache\", \"set\", cache_key, inventory_new %}\n\n    {% assign inventory_adjustments = array %}\n\n    {% for variant in variants %}\n      {% assign inventory_adjustment = hash %}\n      {% assign inventory_adjustment[\"inventoryItemId\"] = variant.inventoryItem.id %}\n      {% assign inventory_adjustment[\"locationId\"] = primary_location.admin_graphql_api_id %}\n      {% assign inventory_adjustment[\"delta\"] = inventory_new | minus: variant.inventoryItem.inventoryLevel.quantities.first.quantity %}\n      {% assign inventory_adjustments = inventory_adjustments | push: inventory_adjustment %}\n    {% endfor %}\n\n    {% if inventory_adjustments != blank %}\n      {% assign groups_of_inventory_adjustments = inventory_adjustments | in_groups_of: 250, fill_with: false %}\n\n      {% for group_of_inventory_adjustments in groups_of_inventory_adjustments %}\n        {% action \"shopify\" %}\n          mutation {\n            inventoryAdjustQuantities(\n              input: {\n                reason: \"correction\"\n                name: \"available\"\n                changes: {{ group_of_inventory_adjustments | graphql_arguments }}\n              }\n            ) {\n              inventoryAdjustmentGroup {\n                reason\n                changes {\n                  name\n                  delta\n                  quantityAfterChange\n                  item {\n                    id\n                    sku\n                  }\n                  location {\n                    name\n                  }\n                }\n              }\n              userErrors {\n                code\n                field\n                message\n              }\n            }\n          }\n        {% endaction %}\n      {% endfor %}\n    {% endif %}\n  {% endfor %}\n{% endif %}\n",
+  "subscriptions": [
+    "mechanic/user/trigger",
+    "mechanic/scheduler/10min"
+  ],
+  "subscriptions_template": "mechanic/user/trigger\nmechanic/scheduler/10min",
+  "tags": [
+    "Inventory",
+    "Products",
+    "Sync"
+  ]
+}
+
+```
+
+## High-Level Overview
+
+This JSON file contains configuration data with 11 top-level keys. Name: "Sync inventory across a product type". 
+
+## Detailed Analysis
+
+**JSON Structure:**
+
+- `docs`: string
+- `halt_action_run_sequence_on_error`: boolean
+- `name`: string
+- `online_store_javascript`: object
+- `options`: object
+- `order_status_javascript`: object
+- `perform_action_runs_in_sequence`: boolean
+- `script`: string
+- `subscriptions`: Array
+- `subscriptions_template`: string
+
+## Key Components
+
+See detailed analysis above for component breakdown.
+
+## Usage and Examples
+
+Usage depends on the project context. See related files for integration examples.
+
+## Dependencies and Related Files
+
+No explicit dependencies detected.
+
+## Security and Performance Notes
+
+No obvious security concerns detected in automated scan.
+
+## Testing and Validation
+
+Testing should be performed according to project standards.

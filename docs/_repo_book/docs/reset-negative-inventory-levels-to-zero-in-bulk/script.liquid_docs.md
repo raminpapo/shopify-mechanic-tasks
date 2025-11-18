@@ -1,0 +1,157 @@
+# script.liquid
+
+## File Metadata
+
+- **Path**: `docs/reset-negative-inventory-levels-to-zero-in-bulk/script.liquid`
+- **Type**: Liquid Template
+- **Size**: 3562 bytes (116 lines, ~301 words)
+- **Last Modified**: 2025-11-18T08:15:27.000Z
+
+## Original Source
+
+```liquid
+{% if event.topic == "mechanic/user/trigger" or event.topic == "mechanic/scheduler/daily" %}
+  {% capture bulk_operation_query %}
+    query {
+      inventoryItems {
+        edges {
+          node {
+            __typename
+            id
+            inventoryLevels {
+              edges {
+                node {
+                  __typename
+                  id
+                  location {
+                    id
+                  }
+                  quantities(names: "available") {
+                    name
+                    quantity
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  {% endcapture %}
+
+  {% action "shopify" %}
+    mutation {
+      bulkOperationRunQuery(
+        query: {{ bulk_operation_query | json }}
+      ) {
+        bulkOperation {
+          id
+          status
+        }
+        userErrors {
+          field
+          message
+        }
+      }
+    }
+  {% endaction %}
+
+{% elsif event.topic == "mechanic/shopify/bulk_operation" %}
+  {% if event.preview %}
+    {% capture bulkOperation_objects_jsonl %}
+      {"__typename":"InventoryItem","id":"gid:\/\/shopify\/InventoryItem\/1234567890"}
+      {"__typename":"InventoryLevel","location":{"id":"gid:\/\/shopify\/Location\/1234567890"},"quantities":[{"name":"available","quantity":-5}],"__parentId":"gid:\/\/shopify\/InventoryItem\/1234567890"}
+    {% endcapture %}
+
+    {% assign bulkOperation = hash %}
+    {% assign bulkOperation["objects"] = bulkOperation_objects_jsonl | parse_jsonl %}
+  {% endif %}
+
+  {% assign bulk_inventory_items = bulkOperation.objects | where: "__typename", "InventoryItem" %}
+  {% assign bulk_inventory_levels = bulkOperation.objects | where: "__typename", "InventoryLevel" %}
+
+  {% assign inventory_adjustments = array %}
+
+  {% for inventory_item in bulk_inventory_items %}
+    {% assign inventory_levels = bulk_inventory_levels | where: "__parentId", inventory_item.id %}
+
+    {% for inventory_level in inventory_levels %}
+      {% if inventory_level.quantities.first.quantity < 0 %}
+        {% assign inventory_adjustment = hash %}
+        {% assign inventory_adjustment["inventoryItemId"] = inventory_item.id %}
+        {% assign inventory_adjustment["locationId"] = inventory_level.location.id %}
+        {% assign inventory_adjustment["delta"] = inventory_level.quantities.first.quantity | times: -1 %}
+        {% assign inventory_adjustments = inventory_adjustments | push: inventory_adjustment %}
+      {% endif %}
+    {% endfor %}
+  {% endfor %}
+
+  {% if inventory_adjustments != blank %}
+    {% assign groups_of_inventory_adjustments = inventory_adjustments | in_groups_of: 250, fill_with: false %}
+
+    {% for group_of_inventory_adjustments in groups_of_inventory_adjustments %}
+      {% action "shopify" %}
+        mutation {
+          inventoryAdjustQuantities(
+            input: {
+              reason: "correction"
+              name: "available"
+              changes: {{ group_of_inventory_adjustments | graphql_arguments }}
+            }
+          ) {
+            inventoryAdjustmentGroup {
+              reason
+              changes {
+                name
+                delta
+                quantityAfterChange
+                item {
+                  id
+                  sku
+                }
+                location {
+                  name
+                }
+              }
+            }
+            userErrors {
+              code
+              field
+              message
+            }
+          }
+        }
+      {% endaction %}
+    {% endfor %}
+  {% endif %}
+{% endif %}
+
+```
+
+## High-Level Overview
+
+Source file containing 116 lines of code.
+
+## Detailed Analysis
+
+Detailed analysis varies by file type. See source code above for full content.
+
+## Key Components
+
+See detailed analysis above for component breakdown.
+
+## Usage and Examples
+
+Usage depends on the project context. See related files for integration examples.
+
+## Dependencies and Related Files
+
+No explicit dependencies detected.
+
+## Security and Performance Notes
+
+No obvious security concerns detected in automated scan.
+
+## Testing and Validation
+
+Testing should be performed according to project standards.

@@ -1,0 +1,197 @@
+# script.liquid
+
+## File Metadata
+
+- **Path**: `docs/auto-tag-orders-by-shipment-status/script.liquid`
+- **Type**: Liquid Template
+- **Size**: 3964 bytes (156 lines, ~417 words)
+- **Last Modified**: 2025-11-18T08:15:27.000Z
+
+## Original Source
+
+```liquid
+{% comment %}
+Options ordering:
+  {{ options.shipping_statuses_and_tags__keyval_required }}
+  {{ options.limit_to_orders_matching_this_query_for_manual_runs }}
+{% endcomment %}
+
+{% if event.topic contains "shopify/fulfillments/" %}
+  {% capture query %}
+    query {
+      order(id: {{ fulfillment.order.admin_graphql_api_id | json }}) {
+        id
+        tags
+        fulfillments {
+          displayStatus
+        }
+      }
+    }
+  {% endcapture %}
+
+  {% assign result = query | shopify %}
+
+  {% if event.preview %}
+    {% capture result_json %}
+      {
+        "data": {
+          "order": {
+            "id": "gid://shopify/Order/1234567890",
+            "tags": [],
+            "fulfillments": [
+              {
+                "displayStatus": "IN_TRANSIT"
+              },
+              {
+                "displayStatus": "CANCELED"
+              },
+              {
+                "displayStatus": "OUT_FOR_DELIVERY"
+              }
+            ]
+          }
+        }
+      }
+    {% endcapture %}
+
+    {% assign result = result_json | parse_json %}
+  {% endif %}
+
+  {% assign orders = array %}
+  {% assign orders[0] = result.data.order %}
+
+{% elsif event.topic == "mechanic/user/trigger" %}
+  {% assign orders_query = nil %}
+
+  {% if options.limit_to_orders_matching_this_query_for_manual_runs != blank %}
+    {% assign orders_query = options.limit_to_orders_matching_this_query_for_manual_runs %}
+  {% endif %}
+
+  {% capture bulk_operation_query %}
+    query {
+      orders(
+        query: {{ orders_query | json }}
+      ) {
+        edges {
+          node {
+            id
+            tags
+            fulfillments {
+              displayStatus
+            }
+          }
+        }
+      }
+    }
+  {% endcapture %}
+
+  {% action "shopify" %}
+    mutation {
+      bulkOperationRunQuery(
+        query: {{ bulk_operation_query | json }}
+      ) {
+        bulkOperation {
+          id
+          status
+        }
+        userErrors {
+          field
+          message
+        }
+      }
+    }
+  {% endaction %}
+
+{% elsif event.topic == "mechanic/shopify/bulk_operation" %}
+  {% if event.preview %}
+    {% capture objects_jsonl %}
+      {"id":"gid:\/\/shopify\/Order\/1234567890","tags":[],"fulfillments":[{"displayStatus":"IN_TRANSIT"},{"displayStatus":"CANCELED"},{"displayStatus":"OUT_FOR_DELIVERY"}]}
+      {"id":"gid:\/\/shopify\/Order\/2345678901","tags":[],"fulfillments":[{"displayStatus":"DELIVERED"}]}
+    {% endcapture %}
+
+    {% assign bulkOperation = hash %}
+    {% assign bulkOperation["objects"] = objects_jsonl | parse_jsonl %}
+  {% endif %}
+
+  {% assign orders = bulkOperation.objects %}
+{% endif %}
+
+{% for order in orders %}
+  {% assign tags_to_add = array %}
+  {% assign tags_to_remove = array %}
+
+  {% assign display_statuses = order.fulfillments | map: "displayStatus" %}
+
+  {% for keyval in options.shipping_statuses_and_tags__keyval_required %}
+    {% assign shipping_status = keyval.first %}
+    {% assign tag = keyval.last %}
+
+    {% if display_statuses contains shipping_status %}
+      {% unless order.tags contains tag %}
+        {% assign tags_to_add[tags_to_add.size] = tag %}
+      {% endunless %}
+    {% elsif order.tags contains tag %}
+      {% assign tags_to_remove[tags_to_remove.size] = tag %}
+    {% endif %}
+  {% endfor %}
+
+  {% if tags_to_add != empty or tags_to_remove != empty %}
+    {% action "shopify" %}
+      mutation {
+        {% if tags_to_add != empty %}
+          tagsAdd(
+            id: {{ order.id | json }}
+            tags: {{ tags_to_add | json }}
+          ) {
+            userErrors {
+              field
+              message
+            }
+          }
+        {% endif %}
+
+        {% if tags_to_remove != empty %}
+          tagsRemove(
+            id: {{ order.id | json }}
+            tags: {{ tags_to_remove | json }}
+          ) {
+            userErrors {
+              field
+              message
+            }
+          }
+        {% endif %}
+      }
+    {% endaction %}
+  {% endif %}
+{% endfor %}
+
+```
+
+## High-Level Overview
+
+Source file containing 156 lines of code.
+
+## Detailed Analysis
+
+Detailed analysis varies by file type. See source code above for full content.
+
+## Key Components
+
+See detailed analysis above for component breakdown.
+
+## Usage and Examples
+
+Usage depends on the project context. See related files for integration examples.
+
+## Dependencies and Related Files
+
+No explicit dependencies detected.
+
+## Security and Performance Notes
+
+No obvious security concerns detected in automated scan.
+
+## Testing and Validation
+
+Testing should be performed according to project standards.

@@ -1,0 +1,92 @@
+# README.md
+
+## File Metadata
+
+- **Path**: `docs/send-an-email-when-a-specific-product-is-shipped/README.md`
+- **Type**: Markdown
+- **Size**: 2344 bytes (51 lines, ~221 words)
+- **Last Modified**: 2025-11-18T08:15:27.000Z
+
+## Original Source
+
+```markdown
+# Send an email when a specific product is shipped
+
+Tags: Email, Products, Shipping
+
+Use this task to notify customers about product-specific information, that should only be delivered when a successful fulfillment is registered for their purchased product.
+
+* View in the task library: [tasks.mechanic.dev/send-an-email-when-a-specific-product-is-shipped](https://tasks.mechanic.dev/send-an-email-when-a-specific-product-is-shipped)
+* Task JSON, for direct import: [task.json](../../tasks/send-an-email-when-a-specific-product-is-shipped.json)
+* Preview task code: [script.liquid](./script.liquid)
+
+## Default options
+
+```json
+{
+  "required_product_id__number_required": null,
+  "email_subject__required": "Order {{ fulfillment.order.name | default: \"#1234\" }}: Your product has been shipped!",
+  "email_body__multiline_required": "Hello,\n\nThanks for your order!\n\nCheers,\n{{ shop.name }}"
+}
+```
+
+[Learn about task options in Mechanic](https://learn.mechanic.dev/core/tasks/options)
+
+## Subscriptions
+
+```liquid
+shopify/fulfillments/create
+shopify/fulfillments/update
+```
+
+[Learn about event subscriptions in Mechanic](https://learn.mechanic.dev/core/tasks/subscriptions)
+
+## Documentation
+
+Use this task to notify customers about product-specific information, that should only be delivered when a successful fulfillment is registered for their purchased product.
+
+This task requires a product ID. [Learn where to find this.](https://learn.mechanic.dev/techniques/finding-a-resource-id)
+
+[YouTube: Watch the development video!](https://youtu.be/5atvVttJnbY)
+
+## Installing this task
+
+Find this task [in the library at tasks.mechanic.dev](https://tasks.mechanic.dev/send-an-email-when-a-specific-product-is-shipped), and use the "Try this task" button. Or, import [this task's JSON export](../../tasks/send-an-email-when-a-specific-product-is-shipped.json) – see [Importing and exporting tasks](https://learn.mechanic.dev/core/tasks/import-and-export) to learn how imports work.
+
+## Contributions
+
+Found a bug? Got an improvement to add? Start here: [../../CONTRIBUTING.md](../../CONTRIBUTING.md).
+
+## Task requests
+
+Submit your [task requests](https://mechanic.canny.io/task-requests) for consideration by the Mechanic community, and they may be chosen for development and inclusion in the [task library](https://tasks.mechanic.dev/)!
+
+```
+
+## High-Level Overview
+
+Markdown documentation: Send an email when a specific product is shipped
+
+## Detailed Analysis
+
+Detailed analysis varies by file type. See source code above for full content.
+
+## Key Components
+
+See detailed analysis above for component breakdown.
+
+## Usage and Examples
+
+Usage depends on the project context. See related files for integration examples.
+
+## Dependencies and Related Files
+
+No explicit dependencies detected.
+
+## Security and Performance Notes
+
+No obvious security concerns detected in automated scan.
+
+## Testing and Validation
+
+Testing should be performed according to project standards.

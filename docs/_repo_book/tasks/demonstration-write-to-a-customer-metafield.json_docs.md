@@ -1,0 +1,79 @@
+# demonstration-write-to-a-customer-metafield.json
+
+## File Metadata
+
+- **Path**: `tasks/demonstration-write-to-a-customer-metafield.json`
+- **Type**: JSON
+- **Size**: 4899 bytes (27 lines, ~493 words)
+- **Last Modified**: 2025-11-18T08:15:27.000Z
+
+## Original Source
+
+```json
+{
+  "docs": "This task demonstrates how to write to a Shopify metafield, belonging to a specific resource - in this case, a customer.\n\nThis example covers:\n\n* Retrieving an existing metafield, if any, having the desired namespace and key\n* Re-using the existing metafield's ID to perform a metafield update, if applicable, and resulting in a newly-created metafield otherwise\n* Using the [metafieldsSet](https://shopify.dev/api/admin-graphql/2021-10/mutations/metafieldsset) GraphQL mutation, which does not require a metafield ID [Note: this mutation is available as of the 2021-10 API release]\n\nTo use this task, provide the numeric ID of a customer in your store. ([Need help finding the customer ID?](https://learn.mechanic.dev/techniques/finding-a-resource-id)) Then, add in the desired metafield namespace and key (which will uniquely identify the metafield), and the metafield value (which will be stored within the metafield). Finally, choose between REST and GraphQL for performing the Shopify API operation, noting how the [task preview](https://learn.mechanic.dev/core/tasks/previews) changes to reflect your choice.\n\nRun the task to see the metafield create/update in action.\n\nTo verify that the metafield operation succeeded, use an app like [Metafields Guru](https://apps.shopify.com/metafields-editor-2), or look up `/metafields.json` for the customer in your Shopify admin area. For example, for a customer with the ID 12345, on a store called example.myshopify.com, the following URL would show all the metafields for that customer:\n\n`https://example.myshopify.com/admin/customers/12345/metafields.json`",
+  "halt_action_run_sequence_on_error": false,
+  "name": "Demonstration: Write to a customer metafield",
+  "online_store_javascript": null,
+  "options": {
+    "customer_id__number_required": "",
+    "metafield_namespace__required": "foo",
+    "metafield_key__required": "bar",
+    "metafield_value__required": "baz",
+    "use_rest_api__boolean": false,
+    "use_graphql_api__boolean": false,
+    "use_metafields_set_mutation__boolean": false
+  },
+  "order_status_javascript": null,
+  "perform_action_runs_in_sequence": false,
+  "script": "{% assign customer_id = options.customer_id__number_required %}\n{% assign metafield_namespace = options.metafield_namespace__required %}\n{% assign metafield_key = options.metafield_key__required %}\n{% assign metafield_value = options.metafield_value__required %}\n\n{% assign customer = shop.customers[customer_id] %}\n{% assign existing_metafield = customer.metafields | where: \"namespace\", metafield_namespace | where: \"key\", metafield_key | first %}\n\n{% if options.use_rest_api__boolean %}\n  {% action \"shopify\" %}\n    [\n      \"update\",\n      [\n        \"customer\",\n        {{ customer_id | json }}\n      ],\n      {\n        \"metafields\": [\n          {\n            \"id\": {{ existing_metafield.id | json }},\n            \"namespace\": {{ metafield_namespace | json }},\n            \"key\": {{ metafield_key | json }},\n            \"value\": {{ metafield_value | json }},\n            \"type\": \"single_line_text_field\"\n          }\n        ]\n      }\n    ]\n  {% endaction %}\n\n{% elsif options.use_graphql_api__boolean %}\n  {% action \"shopify\" %}\n    mutation {\n      customerUpdate(\n        input: {\n          id: {{ customer.admin_graphql_api_id | json }}\n          metafields: [\n            {\n              id: {{ existing_metafield.admin_graphql_api_id | json }}\n              namespace: {{ metafield_namespace | json }}\n              key: {{ metafield_key | json }}\n              value: {{ metafield_value | json }}\n              type: \"single_line_text_field\"\n            }\n          ]\n        }\n      ) {\n        userErrors {\n          field\n          message\n        }\n      }\n    }\n  {% endaction %}\n\n{% elsif options.use_metafields_set_mutation__boolean %}\n  {% action \"shopify\" %}\n    mutation {\n      metafieldsSet(\n        metafields: [\n          {\n            ownerId: {{ customer.admin_graphql_api_id | json }}\n            namespace: {{ metafield_namespace | json }}\n            key: {{ metafield_key | json }}\n            value: {{ metafield_value | json }}\n            type: \"single_line_text_field\"\n          }\n        ]\n      ) {\n        metafields {\n          id\n          namespace\n          key\n          type\n          value\n          owner {\n            ... on Customer {\n              id\n            }\n          }\n        }\n        userErrors {\n          code\n          field\n          message\n        }\n      }\n    }\n  {% endaction %}\n\n{% else %}\n  {% error \"Choose at least one API option to continue. :)\" %}\n{% endif %}",
+  "subscriptions": [
+    "mechanic/user/trigger"
+  ],
+  "subscriptions_template": "mechanic/user/trigger",
+  "tags": [
+    "Demonstration",
+    "Metafields"
+  ]
+}
+
+```
+
+## High-Level Overview
+
+This JSON file contains configuration data with 11 top-level keys. Name: "Demonstration: Write to a customer metafield". 
+
+## Detailed Analysis
+
+**JSON Structure:**
+
+- `docs`: string
+- `halt_action_run_sequence_on_error`: boolean
+- `name`: string
+- `online_store_javascript`: object
+- `options`: object
+- `order_status_javascript`: object
+- `perform_action_runs_in_sequence`: boolean
+- `script`: string
+- `subscriptions`: Array
+- `subscriptions_template`: string
+
+## Key Components
+
+See detailed analysis above for component breakdown.
+
+## Usage and Examples
+
+Usage depends on the project context. See related files for integration examples.
+
+## Dependencies and Related Files
+
+No explicit dependencies detected.
+
+## Security and Performance Notes
+
+No obvious security concerns detected in automated scan.
+
+## Testing and Validation
+
+Testing should be performed according to project standards.

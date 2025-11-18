@@ -1,0 +1,258 @@
+# script.liquid
+
+## File Metadata
+
+- **Path**: `docs/make-products-unavailable-after-the-date-time-stored-in-product-metafields/script.liquid`
+- **Type**: Liquid Template
+- **Size**: 7045 bytes (217 lines, ~618 words)
+- **Last Modified**: 2025-11-18T08:15:27.000Z
+
+## Original Source
+
+```liquid
+{% if event.topic == "mechanic/user/trigger" or event.topic contains "mechanic/scheduler/" %}
+  {% capture bulk_operation_query %}
+    query {
+      products {
+        edges {
+          node {
+            __typename
+            id
+            metafield(key: {{ options.datetime_product_metafield_namespace_dot_key__required | json }}) {
+              value
+            }
+            variants {
+              edges {
+                node {
+                  __typename
+                  id
+                  inventoryPolicy
+                  inventoryItem {
+                    id
+                    inventoryLevels {
+                      edges {
+                        node {
+                          __typename
+                          id
+                          location {
+                            id
+                          }
+                          quantities(names: "available") {
+                            name
+                            quantity
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  {% endcapture %}
+
+  {% action "shopify" %}
+    mutation {
+      bulkOperationRunQuery(
+        query: {{ bulk_operation_query | json }}
+      ) {
+        bulkOperation {
+          id
+          status
+        }
+        userErrors {
+          field
+          message
+        }
+      }
+    }
+  {% endaction %}
+
+{% elsif event.topic == "mechanic/shopify/bulk_operation" %}
+  {% assign now_s = "now" | date: "%s" | times: 1 %}
+
+  {% if event.preview %}
+    {% capture bulkOperation_objects_jsonl %}
+      {"__typename":"Product","id":"gid:\/\/shopify\/Product\/1234567890","metafield":{"value":"2023-04-01"}}
+      {"__typename":"ProductVariant","id":"gid:\/\/shopify\/ProductVariant\/1234567890","inventoryPolicy": "CONTINUE","inventoryItem":{"id":"gid:\/\/shopify\/InventoryItem\/1234567890"},"__parentId":"gid:\/\/shopify\/Product\/1234567890"}
+      {"__typename":"InventoryLevel","id": "gid:\/\/shopify\/InventoryLevel\/1234567890?inventory_item_id=1234567890","location":{"id":"gid:\/\/shopify\/Location\/1234567890"},"quantities":[{"name":"available","quantity":4}],"__parentId":"gid:\/\/shopify\/ProductVariant\/1234567890"}
+    {% endcapture %}
+
+    {% assign bulkOperation = hash %}
+    {% assign bulkOperation["objects"] = bulkOperation_objects_jsonl | parse_jsonl %}
+  {% endif %}
+
+  {% assign bulk_products = bulkOperation.objects | where: "__typename", "Product" %}
+  {% assign bulk_variants = bulkOperation.objects | where: "__typename", "ProductVariant" %}
+  {% assign bulk_inventory_levels = bulkOperation.objects | where: "__typename", "InventoryLevel" %}
+
+  {% for product in bulk_products %}
+    {% assign summary = array %}
+
+    {% if product.metafield.value == blank %}
+      {% continue %}
+    {% endif %}
+
+    {% assign product_date = product.metafield.value | parse_date: "%Y-%m-%d" %}
+
+    {% if product_date == nil %}
+      {% log
+        message: "Found a product metafield value that doesn't match the Shopify date or date_time metafield format. Skipping.",
+        product_metafield_value: product.metafield.value
+      %}
+      {% continue %}
+    {% endif %}
+
+    {% assign product_date_s = product.metafield.value | date: "%s" | times: 1 %}
+
+    {% if product_date_s > now_s %}
+      {% continue %}
+    {% endif %}
+
+    {% assign variants = bulk_variants | where: "__parentId", product.id %}
+
+    {% assign variant_ids_to_update = array %}
+    {% assign inventory_adjustments = array %}
+
+    {% for variant in variants %}
+      {% assign inventory_levels = bulk_inventory_levels | where: "__parentId", variant.id %}
+
+      {% if variant.inventoryPolicy != "DENY" %}
+        {% assign variant_ids_to_update = variant_ids_to_update | push: variant.id %}
+        {% assign summary[summary.size]
+          = "Change variant inventory policy for "
+          | append: variant.id
+          | append: " to DENY"
+        %}
+      {% endif %}
+
+      {% for inventory_level in inventory_levels %}
+        {% if inventory_level.quantities.first.quantity > 0 %}
+          {% assign inventory_adjustment = hash %}
+          {% assign inventory_adjustment["inventoryItemId"] = variant.inventoryItem.id %}
+          {% assign inventory_adjustment["locationId"] = inventory_level.location.id %}
+          {% assign inventory_adjustment["delta"] = inventory_level.quantities.first.quantity | times: -1 %}
+          {% assign inventory_adjustments = inventory_adjustments | push: inventory_adjustment %}
+
+          {% assign summary[summary.size]
+            = "Set available inventory for "
+            | append: variant.id
+            | append: " at location "
+            | append: inventory_level.location.id
+            | append: " to 0, by adjusting it by -"
+            | append: inventory_level.quantities.first.quantity
+          %}
+        {% endif %}
+      {% endfor %}
+    {% endfor %}
+
+    {% if summary != blank %}
+      {% log product_id: product.id, updates_to_be_made: summary %}
+    {% endif %}
+
+    {% if inventory_adjustments != blank %}
+      {% assign groups_of_inventory_adjustments = inventory_adjustments | in_groups_of: 250, fill_with: false %}
+
+      {% for group_of_inventory_adjustments in groups_of_inventory_adjustments %}
+        {% action "shopify" %}
+          mutation {
+            inventoryAdjustQuantities(
+              input: {
+                reason: "correction"
+                name: "available"
+                changes: {{ group_of_inventory_adjustments | graphql_arguments }}
+              }
+            ) {
+              inventoryAdjustmentGroup {
+                reason
+                changes {
+                  name
+                  delta
+                  quantityAfterChange
+                  item {
+                    id
+                    sku
+                  }
+                  location {
+                    name
+                  }
+                }
+              }
+              userErrors {
+                code
+                field
+                message
+              }
+            }
+          }
+        {% endaction %}
+      {% endfor %}
+    {% endif %}
+
+    {% if variant_ids_to_update != blank %}
+      {% action "shopify" %}
+        mutation {
+          productVariantsBulkUpdate(
+            allowPartialUpdates: true
+            productId: {{ product.id | json }}
+            variants: [
+              {% for variant_id in variant_ids_to_update -%}
+                {
+                  id: {{ variant_id | json }}
+                  inventoryPolicy: DENY
+                }
+              {%- endfor %}
+            ]
+          ) {
+            product {
+              id
+              title
+            }
+            productVariants {
+              displayName
+              sku
+              inventoryPolicy
+            }
+            userErrors {
+              field
+              message
+            }
+          }
+        }
+      {% endaction %}
+    {% endif %}
+  {% endfor %}
+{% endif %}
+
+```
+
+## High-Level Overview
+
+Source file containing 217 lines of code.
+
+## Detailed Analysis
+
+Detailed analysis varies by file type. See source code above for full content.
+
+## Key Components
+
+See detailed analysis above for component breakdown.
+
+## Usage and Examples
+
+Usage depends on the project context. See related files for integration examples.
+
+## Dependencies and Related Files
+
+No explicit dependencies detected.
+
+## Security and Performance Notes
+
+No obvious security concerns detected in automated scan.
+
+## Testing and Validation
+
+Testing should be performed according to project standards.

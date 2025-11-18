@@ -1,0 +1,80 @@
+# auto-invite-customers-when-tagged.json
+
+## File Metadata
+
+- **Path**: `tasks/auto-invite-customers-when-tagged.json`
+- **Type**: JSON
+- **Size**: 2914 bytes (28 lines, ~321 words)
+- **Last Modified**: 2025-11-18T08:15:27.000Z
+
+## Original Source
+
+```json
+{
+  "docs": "This task watches for updates to customers, and sends invites for any customer who has the tag you choose, who hasn't previously been invited. If you'd like to run this task in bulk, you can find that version of the task [here](https://tasks.mechanic.dev/send-account-invites-to-all-customers-in-bulk).\n\nThis task watches for updates to customers, and sends invites for any customer who has the tag you choose, who hasn't previously been invited.\n\nInvitation emails are sent using your store's account invite notification email template. [Learn how to update this template.](https://help.shopify.com/en/manual/sell-online/notifications/edit-template)",
+  "halt_action_run_sequence_on_error": false,
+  "name": "Auto-invite customers when tagged",
+  "online_store_javascript": null,
+  "options": {
+    "tag_to_watch_for__required": "invite",
+    "ignore_tag_case__boolean": true,
+    "invitation_email_subject__required": "Your account is ready!",
+    "invitation_email_body__multiline_required": "Your account for {{ shop.name }} has been pre-approved! Use the button below to get started."
+  },
+  "order_status_javascript": null,
+  "perform_action_runs_in_sequence": false,
+  "preview_event_definitions": [],
+  "script": "{% assign customers = array %}\n\n{% if event.preview %}\n  {% assign customers[0] = hash %}\n  {% assign customers[0][\"id\"] = 1234567890 %}\n{% elsif event.topic contains \"shopify/customers/\" %}\n  {% assign customer_qualifies = true %}\n\n  {% assign customer_tags = customer.tags | split: \", \" %}\n  {% assign tag = options.tag_to_watch_for__required %}\n\n  {% if options.ignore_tag_case__boolean %}\n    {% assign customer_tags = customer.tags | downcase | split: \", \" %}\n    {% assign tag = tag | downcase %}\n    {% unless customer_tags contains tag %}\n      {% assign customer_qualifies = false %}\n    {% endunless %}\n  {% else %}\n    {% unless customer_tags contains tag %}\n      {% assign customer_qualifies = false %}\n    {% endunless %}\n  {% endif %}\n\n  {% if customer.state != \"disabled\" %}\n    {% assign customer_qualifies = false %}\n  {% endif %}\n\n  {% if customer_qualifies %}\n    {% assign customers[customers.size] = customer %}\n  {% endif %}\n{% endif %}\n\n{% for customer in customers %}\n  {% action \"shopify\" %}\n    [\n      \"post\",\n      \"/admin/customers/{{ customer.id | json }}/send_invite.json\",\n      {\n        \"customer_invite\": {\n          \"subject\": {{ options.invitation_email_subject__required | json }},\n          \"custom_message\": {{ options.invitation_email_body__multiline_required | json }}\n        }\n      }\n    ]\n  {% endaction %}\n{% endfor %}",
+  "subscriptions": [
+    "shopify/customers/create",
+    "shopify/customers/update"
+  ],
+  "subscriptions_template": "shopify/customers/create\nshopify/customers/update",
+  "tags": [
+    "Email",
+    "Invite",
+    "Tag",
+    "Watch"
+  ]
+}
+
+```
+
+## High-Level Overview
+
+This JSON file contains configuration data with 12 top-level keys. Name: "Auto-invite customers when tagged". 
+
+## Detailed Analysis
+
+**JSON Structure:**
+
+- `docs`: string
+- `halt_action_run_sequence_on_error`: boolean
+- `name`: string
+- `online_store_javascript`: object
+- `options`: object
+- `order_status_javascript`: object
+- `perform_action_runs_in_sequence`: boolean
+- `preview_event_definitions`: Array
+- `script`: string
+- `subscriptions`: Array
+
+## Key Components
+
+See detailed analysis above for component breakdown.
+
+## Usage and Examples
+
+Usage depends on the project context. See related files for integration examples.
+
+## Dependencies and Related Files
+
+No explicit dependencies detected.
+
+## Security and Performance Notes
+
+No obvious security concerns detected in automated scan.
+
+## Testing and Validation
+
+Testing should be performed according to project standards.

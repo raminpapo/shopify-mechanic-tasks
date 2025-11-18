@@ -1,0 +1,100 @@
+# README.md
+
+## File Metadata
+
+- **Path**: `docs/send-your-customers-reorder-reminders/README.md`
+- **Type**: Markdown
+- **Size**: 3008 bytes (59 lines, ~349 words)
+- **Last Modified**: 2025-11-18T08:15:27.000Z
+
+## Original Source
+
+```markdown
+# Send your customers reorder reminders
+
+Tags: Customers, Email, Loyalty, Reminder
+
+Useful for customers who need recurring reminders to reorder. Optionally filtering by a customer tag, this task monitors the most recent order for each customer, and sends them reminders every x days since that order.
+
+* View in the task library: [tasks.mechanic.dev/send-your-customers-reorder-reminders](https://tasks.mechanic.dev/send-your-customers-reorder-reminders)
+* Task JSON, for direct import: [task.json](../../tasks/send-your-customers-reorder-reminders.json)
+* Preview task code: [script.liquid](./script.liquid)
+
+## Default options
+
+```json
+{
+  "only_include_customers_having_this_tag": null,
+  "number_of_days_to_wait_between_emails__number_required": null,
+  "email_subject__required": "It's time to reorder!",
+  "email_body__multiline_required": "Hello,\n\nIt's been X days since your last order (ORDER_NUMBER). <a href=\"https://{{ shop.domain  }}/\">Return to our store</a>\n\nThanks,\n{{ shop.name }}",
+  "test_mode__boolean": null
+}
+```
+
+[Learn about task options in Mechanic](https://learn.mechanic.dev/core/tasks/options)
+
+## Subscriptions
+
+```liquid
+{% if options.test_mode__boolean %}
+  mechanic/user/trigger
+{% endif %}
+
+mechanic/scheduler/daily
+mechanic/shopify/bulk_operation
+```
+
+[Learn about event subscriptions in Mechanic](https://learn.mechanic.dev/core/tasks/subscriptions)
+
+## Documentation
+
+Useful for customers who need recurring reminders to reorder. Optionally filtering by a customer tag, this task monitors the most recent order for each customer, and sends them reminders every x days since that order.
+
+This task runs daily, at midnight in your store's timezone. Optionally filtering by a customer tag, it monitors the most recent order for each customer, and sends them reminders every x days since that order. The task will continue sending reorder reminders, every x days since each customer's latest order.
+
+This task will send emails to the address on file for the customer, falling back to the email on file for the order if the customer has no email address.
+
+To test this task, enable test mode, and save. You'll find a new "Run task" button, which will report the emails that would be sent on the current date.
+
+## Installing this task
+
+Find this task [in the library at tasks.mechanic.dev](https://tasks.mechanic.dev/send-your-customers-reorder-reminders), and use the "Try this task" button. Or, import [this task's JSON export](../../tasks/send-your-customers-reorder-reminders.json) – see [Importing and exporting tasks](https://learn.mechanic.dev/core/tasks/import-and-export) to learn how imports work.
+
+## Contributions
+
+Found a bug? Got an improvement to add? Start here: [../../CONTRIBUTING.md](../../CONTRIBUTING.md).
+
+## Task requests
+
+Submit your [task requests](https://mechanic.canny.io/task-requests) for consideration by the Mechanic community, and they may be chosen for development and inclusion in the [task library](https://tasks.mechanic.dev/)!
+
+```
+
+## High-Level Overview
+
+Markdown documentation: Send your customers reorder reminders
+
+## Detailed Analysis
+
+Detailed analysis varies by file type. See source code above for full content.
+
+## Key Components
+
+See detailed analysis above for component breakdown.
+
+## Usage and Examples
+
+Usage depends on the project context. See related files for integration examples.
+
+## Dependencies and Related Files
+
+No explicit dependencies detected.
+
+## Security and Performance Notes
+
+No obvious security concerns detected in automated scan.
+
+## Testing and Validation
+
+Testing should be performed according to project standards.

@@ -1,0 +1,76 @@
+# auto-tag-orders-with-mismatching-billing-and-shipping-addresses.json
+
+## File Metadata
+
+- **Path**: `tasks/auto-tag-orders-with-mismatching-billing-and-shipping-addresses.json`
+- **Type**: JSON
+- **Size**: 2320 bytes (24 lines, ~232 words)
+- **Last Modified**: 2025-11-18T08:15:27.000Z
+
+## Original Source
+
+```json
+{
+  "docs": "Useful for flagging orders for manual follow-up, for stores that see fraudulent activity in which billing and shipping address are not the same.\n\nThis task auto-tags orders, as they're created, if their billing and shipping addresses do not match. It ignores orders that do not have a billing address, or that do not have a shipping address.",
+  "halt_action_run_sequence_on_error": false,
+  "name": "Auto-tag orders with mismatching billing and shipping addresses",
+  "online_store_javascript": null,
+  "options": {
+    "order_tag_to_add__required": null
+  },
+  "order_status_javascript": null,
+  "perform_action_runs_in_sequence": false,
+  "preview_event_definitions": [],
+  "script": "{% if event.preview %}\n  {% capture order_json %}\n    {\n      \"admin_graphql_api_id\": \"gid://shopify/Order/12345\",\n      \"shipping_address\": {\n        \"first_name\": \"Foo\",\n        \"latitude\": 1,\n        \"longitude\": 2\n      },\n      \"billing_address\": {\n        \"first_name\": \"Bar\",\n        \"latitude\": 3,\n        \"longitude\": 4\n      }\n    }\n  {% endcapture %}\n\n  {% assign order = order_json | parse_json %}\n{% endif %}\n\n{% comment %}\n  Shopify sometimes populates coordinates on one address, but not the other. So, we compare\n  addresses *without* those attributes.\n{% endcomment %}\n{% assign shipping_address_without_coords = order.shipping_address | except: \"latitude\", \"longitude\" %}\n{% assign billing_address_without_coords = order.billing_address | except: \"latitude\", \"longitude\" %}\n\n{% log shipping_address: shipping_address_without_coords, billing_address: billing_address_without_coords %}\n\n{% if shipping_address_without_coords != blank and billing_address_without_coords != blank and shipping_address_without_coords != billing_address_without_coords %}\n  {% action \"shopify\" %}\n    mutation {\n      tagsAdd(\n        id: {{ order.admin_graphql_api_id | json }}\n        tags: {{ options.order_tag_to_add__required | json }}\n      ) {\n        userErrors {\n          field\n          message\n        }\n      }\n    }\n  {% endaction %}\n{% endif %}",
+  "subscriptions": [
+    "shopify/orders/create"
+  ],
+  "subscriptions_template": "shopify/orders/create",
+  "tags": [
+    "Address",
+    "Auto-Tag",
+    "Risk",
+    "Shipping"
+  ]
+}
+
+```
+
+## High-Level Overview
+
+This JSON file contains configuration data with 12 top-level keys. Name: "Auto-tag orders with mismatching billing and shipping addresses". 
+
+## Detailed Analysis
+
+**JSON Structure:**
+
+- `docs`: string
+- `halt_action_run_sequence_on_error`: boolean
+- `name`: string
+- `online_store_javascript`: object
+- `options`: object
+- `order_status_javascript`: object
+- `perform_action_runs_in_sequence`: boolean
+- `preview_event_definitions`: Array
+- `script`: string
+- `subscriptions`: Array
+
+## Key Components
+
+See detailed analysis above for component breakdown.
+
+## Usage and Examples
+
+Usage depends on the project context. See related files for integration examples.
+
+## Dependencies and Related Files
+
+No explicit dependencies detected.
+
+## Security and Performance Notes
+
+No obvious security concerns detected in automated scan.
+
+## Testing and Validation
+
+Testing should be performed according to project standards.

@@ -1,0 +1,77 @@
+# send-an-email-when-a-specific-product-is-shipped.json
+
+## File Metadata
+
+- **Path**: `tasks/send-an-email-when-a-specific-product-is-shipped.json`
+- **Type**: JSON
+- **Size**: 4006 bytes (25 lines, ~401 words)
+- **Last Modified**: 2025-11-18T08:15:27.000Z
+
+## Original Source
+
+```json
+{
+  "docs": "Use this task to notify customers about product-specific information, that should only be delivered when a successful fulfillment is registered for their purchased product.\n\nThis task requires a product ID. [Learn where to find this.](https://learn.mechanic.dev/techniques/finding-a-resource-id)\n\n[YouTube: Watch the development video!](https://youtu.be/5atvVttJnbY)",
+  "halt_action_run_sequence_on_error": false,
+  "name": "Send an email when a specific product is shipped",
+  "online_store_javascript": null,
+  "options": {
+    "required_product_id__number_required": null,
+    "email_subject__required": "Order {{ fulfillment.order.name | default: \"#1234\" }}: Your product has been shipped!",
+    "email_body__multiline_required": "Hello,\n\nThanks for your order!\n\nCheers,\n{{ shop.name }}"
+  },
+  "order_status_javascript": null,
+  "perform_action_runs_in_sequence": false,
+  "script": "{% assign metafield_key = fulfillment.id | append: options.required_product_id__number_required | append: task.id | sha256 | slice: 0, 30 %}\n\n{% if event.preview %}\n  {% assign fulfillment = hash %}\n  {% assign fulfillment[\"id\"] = 1234567890 %}\n  {% assign fulfillment[\"status\"] = \"success\" %}\n  {% assign fulfillment[\"order\"] = hash %}\n  {% assign fulfillment[\"order\"][\"email\"] = \"customer@example.com\" %}\n  {% assign fulfillment[\"order\"][\"metafields\"] = hash %}\n  {% assign fulfillment[\"order\"][\"metafields\"][\"mechanic\"] = hash %}\n  {% assign fulfillment[\"order\"][\"metafields\"][\"mechanic\"][metafield_key] = nil %}\n  {% assign fulfillment[\"line_items\"] = array %}\n  {% assign fulfillment[\"line_items\"][0] = hash %}\n  {% assign fulfillment[\"line_items\"][0][\"product_id\"] = options.required_product_id__number_required %}\n{% endif %}\n\n{% assign fulfillment_qualifies = false %}\n\n{% if fulfillment.status != \"success\" %}\n  {% log message: \"This task only sends emails for successful fulfillments.\", fulfillment_status: fulfillment.status %}\n{% else %}\n  {% assign fulfillment_product_ids = fulfillment.line_items | map: \"product_id\" %}\n  {% unless fulfillment_product_ids contains options.required_product_id__number_required %}\n    {% log message: \"This fulfillment does not contain the configured product.\", required_product_id: options.required_product_id__number_required %}\n  {% else %}\n    {% if fulfillment.order.email != blank %}\n      {% if fulfillment.order.metafields.mechanic[metafield_key] %}\n        {% log \"This task already sent an email for this fulfillment and product.\" %}\n      {% else %}\n        {% assign fulfillment_qualifies = true %}\n      {% endif %}\n    {% endif %}\n  {% endunless %}\n{% endif %}\n\n{% if fulfillment_qualifies %}\n  {% action \"email\" %}\n    {\n      \"to\": {{ fulfillment.order.email | json }},\n      \"subject\": {{ options.email_subject__required | json }},\n      \"body\": {{ options.email_body__multiline_required | strip | newline_to_br | json }},\n      \"reply_to\": {{ shop.customer_email | json }},\n      \"from_display_name\": {{ shop.name | json }}\n    }\n  {% endaction %}\n\n  {% action \"shopify\" %}\n    [\n      \"update\",\n      [\n        \"order\",\n        {{ fulfillment.order_id | json }}\n      ],\n      {\n        \"metafields\": [\n          {\n            \"namespace\": \"mechanic\",\n            \"key\": {{ metafield_key | json }},\n            \"type\": \"number_integer\",\n            \"value\": \"1\",\n            \"description\": {{ \"Mechanic sent an email for this fulfillment, for product \" | append: options.required_product_id__number_required | append: \", in task \" | append: task.id | json }}\n          }\n        ]\n      }\n    ]\n  {% endaction %}\n{% endif  %}",
+  "subscriptions": [
+    "shopify/fulfillments/create",
+    "shopify/fulfillments/update"
+  ],
+  "subscriptions_template": "shopify/fulfillments/create\nshopify/fulfillments/update",
+  "tags": [
+    "Email",
+    "Products",
+    "Shipping"
+  ]
+}
+
+```
+
+## High-Level Overview
+
+This JSON file contains configuration data with 11 top-level keys. Name: "Send an email when a specific product is shipped". 
+
+## Detailed Analysis
+
+**JSON Structure:**
+
+- `docs`: string
+- `halt_action_run_sequence_on_error`: boolean
+- `name`: string
+- `online_store_javascript`: object
+- `options`: object
+- `order_status_javascript`: object
+- `perform_action_runs_in_sequence`: boolean
+- `script`: string
+- `subscriptions`: Array
+- `subscriptions_template`: string
+
+## Key Components
+
+See detailed analysis above for component breakdown.
+
+## Usage and Examples
+
+Usage depends on the project context. See related files for integration examples.
+
+## Dependencies and Related Files
+
+No explicit dependencies detected.
+
+## Security and Performance Notes
+
+No obvious security concerns detected in automated scan.
+
+## Testing and Validation
+
+Testing should be performed according to project standards.

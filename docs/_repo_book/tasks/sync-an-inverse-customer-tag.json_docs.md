@@ -1,0 +1,78 @@
+# sync-an-inverse-customer-tag.json
+
+## File Metadata
+
+- **Path**: `tasks/sync-an-inverse-customer-tag.json`
+- **Type**: JSON
+- **Size**: 4191 bytes (26 lines, ~480 words)
+- **Last Modified**: 2025-11-18T08:15:27.000Z
+
+## Original Source
+
+```json
+{
+  "docs": "Shopify's customer group filters allow you to filter by the tags the customer contains – but not the tags a customer does not contain. Use this task to sync an \"inverse\" tag to all customers who do not have a particular tag, allowing you to filter customers in Shopify by that inverse tag.\n\nTo explain by example, if you've already tagged your wholesale customers with \"wholesale\", configure the \"Customer tag to watch\" option with \"wholesale\", and the \"Customer tag to use when missing\" option with \"retail\". This task will automatically tag all non-wholesale customers with \"retail\", and automatically remove that tag from any customers who later receive the tag \"wholesale\". Please note: if you remove the \"retail\" tag, this task will simply re-add it. To remove the \"retail\" tag, you would need to _add_ the \"wholesale\" tag to that customer.\r\n\r\nRun this task manually to scan all of the customers in your store. Otherwise, this task will monitor and sync tags for all new and updated customers, as they come through.",
+  "halt_action_run_sequence_on_error": false,
+  "name": "Sync an inverse customer tag",
+  "online_store_javascript": null,
+  "options": {
+    "customer_tag_to_watch__required": "wholesale",
+    "customer_tag_to_use_when_missing__required": "retail"
+  },
+  "order_status_javascript": null,
+  "perform_action_runs_in_sequence": false,
+  "script": "{% assign customers = array %}\n\n{% if event.topic contains \"shopify/customers/\" %}\n  {% if event.preview %}\n    {% assign customer = hash %}\n    {% assign customer[\"admin_graphql_api_id\"] = \"gid://shopify/Customer/1234567890\" %}\n    {% assign customer[\"tags\"] = \"\" %}\n  {% endif %}\n\n  {% assign customer_node = hash %}\n  {% assign customer_node[\"id\"] = customer.admin_graphql_api_id %}\n  {% assign customer_node[\"tags\"] = customer.tags | split: \", \" %}\n  {% assign customers[0] = customer_node %}\n{% elsif event.topic == \"mechanic/user/trigger\" %}\n  {% capture bulk_operation_query %}\n    query {\n      customers {\n        edges {\n          node {\n            id\n            tags\n          }\n        }\n      }\n    }\n  {% endcapture %}\n\n  {% action \"shopify\" %}\n    mutation {\n      bulkOperationRunQuery(\n        query: {{ bulk_operation_query | json }}\n      ) {\n        bulkOperation {\n          id\n          status\n        }\n        userErrors {\n          field\n          message\n        }\n      }\n    }\n  {% endaction %}\n{% elsif event.topic == \"mechanic/shopify/bulk_operation\" %}\n  {% if event.preview %}\n    {% capture objects_jsonl %}\n      {\"id\":\"gid://shopify/Customer/1234567890\",\"tags\": []}\n    {% endcapture %}\n\n    {% assign bulkOperation = hash %}\n    {% assign bulkOperation[\"objects\"] = objects_jsonl | parse_jsonl %}\n  {% endif %}\n\n  {% assign customers = bulkOperation.objects %}\n{% endif %}\n\n{% for customer in customers %}\n  {% assign add_tag = false %}\n  {% assign remove_tag = false %}\n\n  {% if customer.tags contains options.customer_tag_to_watch__required %}\n    {% if customer.tags contains options.customer_tag_to_use_when_missing__required %}\n      {% assign remove_tag = true %}\n    {% endif %}\n  {% else %}\n    {% unless customer.tags contains options.customer_tag_to_use_when_missing__required %}\n      {% assign add_tag = true %}\n    {% endunless %}\n  {% endif %}\n\n  {% if add_tag or remove_tag %}\n    {% action \"shopify\" %}\n      mutation {\n        tags{% if add_tag %}Add{% else %}Remove{% endif %}(\n          id: {{ customer.id | json }}\n          tags: {{ options.customer_tag_to_use_when_missing__required | json }}\n        ) {\n          userErrors {\n            field\n            message\n          }\n        }\n      }\n    {% endaction %}\n  {% endif %}\n{% endfor %}",
+  "subscriptions": [
+    "shopify/customers/create",
+    "shopify/customers/update",
+    "mechanic/user/trigger",
+    "mechanic/shopify/bulk_operation"
+  ],
+  "subscriptions_template": "shopify/customers/create\nshopify/customers/update\nmechanic/user/trigger\nmechanic/shopify/bulk_operation",
+  "tags": [
+    "Auto-Tag",
+    "Customers",
+    "Sync"
+  ]
+}
+
+```
+
+## High-Level Overview
+
+This JSON file contains configuration data with 11 top-level keys. Name: "Sync an inverse customer tag". 
+
+## Detailed Analysis
+
+**JSON Structure:**
+
+- `docs`: string
+- `halt_action_run_sequence_on_error`: boolean
+- `name`: string
+- `online_store_javascript`: object
+- `options`: object
+- `order_status_javascript`: object
+- `perform_action_runs_in_sequence`: boolean
+- `script`: string
+- `subscriptions`: Array
+- `subscriptions_template`: string
+
+## Key Components
+
+See detailed analysis above for component breakdown.
+
+## Usage and Examples
+
+Usage depends on the project context. See related files for integration examples.
+
+## Dependencies and Related Files
+
+No explicit dependencies detected.
+
+## Security and Performance Notes
+
+No obvious security concerns detected in automated scan.
+
+## Testing and Validation
+
+Testing should be performed according to project standards.

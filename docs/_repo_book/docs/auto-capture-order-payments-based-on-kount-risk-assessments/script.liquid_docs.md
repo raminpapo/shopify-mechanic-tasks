@@ -1,0 +1,163 @@
+# script.liquid
+
+## File Metadata
+
+- **Path**: `docs/auto-capture-order-payments-based-on-kount-risk-assessments/script.liquid`
+- **Type**: Liquid Template
+- **Size**: 3447 bytes (122 lines, ~384 words)
+- **Last Modified**: 2025-11-18T08:15:27.000Z
+
+## Original Source
+
+```liquid
+{% assign n = options.number_of_minutes_to_wait_before_capturing__number %}
+{% if n != blank and n <= 0 %}
+  {"error": "'Number of minutes to wait before capturing' must be positive! :)"}
+{% endif %}
+
+{% capture query %}
+  query {
+    order(id: {{ order.admin_graphql_api_id | json }}) {
+      id
+      risks {
+        level
+        message
+      }
+      transactions(first: 1, capturable: true) {
+        id
+        totalUnsettledSet {
+          presentmentMoney {
+            amount
+            currencyCode
+          }
+        }
+      }
+    }
+  }
+{% endcapture %}
+
+{% assign result = query | shopify %}
+
+{% if event.preview %}
+  {% if options.capture_orders_with_a_high_risk_level__boolean %}
+    {% assign preview_risk_level = "HIGH" %}
+  {% elsif options.capture_orders_with_a_medium_risk_level__boolean %}
+    {% assign preview_risk_level = "MEDIUM" %}
+  {% elsif options.capture_orders_with_a_low_risk_level__boolean %}
+    {% assign preview_risk_level = "LOW" %}
+  {% endif %}
+
+  {% capture result_json %}
+    {
+      "data": {
+        "order": {
+          "id": "gid://shopify/Order/1234567890",
+          "capturable": true,
+          "risks": [
+            {
+              "level": {{ preview_risk_level | json }},
+              "message": "[Kount]: The Kount Risk Assessment responded with a Score of XX and a recommendation of XXXXX for transaction ID: XXXXXXXXXXXX."
+            }
+          ],
+          "transactions": [
+            {
+              "id": "gid://shopify/OrderTransaction/1234567890",
+              "totalUnsettledSet": {
+                "presentmentMoney": {
+                  "amount": "12.34",
+                  "currencyCode": "USD"
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  {% endcapture %}
+
+  {% assign result = result_json | parse_json %}
+{% endif %}
+
+{% assign orderNode = result.data.order %}
+
+{% assign capturableTransactionNode = orderNode.transactions.first %}
+
+{% assign kountRiskNode = nil %}
+{% for riskNode in orderNode.risks %}
+  {% unless riskNode.message contains "[Kount]" %}
+    {% continue %}
+  {% endunless %}
+
+  {% assign kountRiskNode = riskNode %}
+  {% break %}
+{% endfor %}
+
+{% assign do_capture = false %}
+{% if capturableTransactionNode and kountRiskNode %}
+  {% if kountRiskNode.level == "HIGH" and options.capture_orders_with_a_high_risk_level__boolean %}
+    {% assign do_capture = true %}
+  {% elsif kountRiskNode.level == "MEDIUM" and options.capture_orders_with_a_medium_risk_level__boolean %}
+    {% assign do_capture = true %}
+  {% elsif kountRiskNode.level == "LOW" and options.capture_orders_with_a_low_risk_level__boolean %}
+    {% assign do_capture = true %}
+  {% endif %}
+{% endif %}
+
+{% if kountRiskNode == nil %}
+  {"log": "This order has no Kount risk on file."}
+{% endif %}
+
+{% if do_capture %}
+  {% assign amount_to_capture = capturableTransactionNode.totalUnsettledSet.presentmentMoney.amount | times: 1 %}
+
+  {% action "shopify" %}
+    mutation {
+      orderCapture(
+        input: {
+          id: {{ orderNode.id | json }}
+          parentTransactionId: {{ capturableTransactionNode.id | json }}
+          amount: {{ amount_to_capture | json }}
+          currency: {{ capturableTransactionNode.totalUnsettledSet.presentmentMoney.currencyCode }}
+        }
+      ) {
+        transaction {
+          status
+        }
+        userErrors {
+          field
+          message
+        }
+      }
+    }
+  {% endaction %}
+{% endif %}
+
+```
+
+## High-Level Overview
+
+Source file containing 122 lines of code.
+
+## Detailed Analysis
+
+Detailed analysis varies by file type. See source code above for full content.
+
+## Key Components
+
+See detailed analysis above for component breakdown.
+
+## Usage and Examples
+
+Usage depends on the project context. See related files for integration examples.
+
+## Dependencies and Related Files
+
+No explicit dependencies detected.
+
+## Security and Performance Notes
+
+No obvious security concerns detected in automated scan.
+
+## Testing and Validation
+
+Testing should be performed according to project standards.

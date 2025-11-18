@@ -1,0 +1,89 @@
+# README.md
+
+## File Metadata
+
+- **Path**: `docs/auto-tag-orders-by-shipping-address-country/README.md`
+- **Type**: Markdown
+- **Size**: 2215 bytes (48 lines, ~235 words)
+- **Last Modified**: 2025-11-18T08:15:27.000Z
+
+## Original Source
+
+```markdown
+# Auto-tag orders by shipping address country
+
+Tags: Auto-Tag, Orders, Shipping
+
+This task automatically adds the tag of your choice to incoming orders, based on the country in the order's shipping address.
+
+* View in the task library: [tasks.mechanic.dev/auto-tag-orders-by-shipping-address-country](https://tasks.mechanic.dev/auto-tag-orders-by-shipping-address-country)
+* Task JSON, for direct import: [task.json](../../tasks/auto-tag-orders-by-shipping-address-country.json)
+* Preview task code: [script.liquid](./script.liquid)
+
+## Default options
+
+```json
+{
+  "tags_to_apply_and_country_codes__keyval_required": null
+}
+```
+
+[Learn about task options in Mechanic](https://learn.mechanic.dev/core/tasks/options)
+
+## Subscriptions
+
+```liquid
+shopify/orders/create
+```
+
+[Learn about event subscriptions in Mechanic](https://learn.mechanic.dev/core/tasks/subscriptions)
+
+## Documentation
+
+This task automatically adds the tag of your choice to incoming orders, based on the country in the order's shipping address.
+
+Begin by clicking the __Add item__ link next to the _Tags to apply and country codes_ field. Enter tags on the left (one per row), and for each tag add one or more two-character country codes on the right, separated by commas. Country codes should be entered in all caps. [Find country codes here.](https://help.shopify.com/en/api/storefront-api/reference/enum/countrycode)
+
+Example input: Central America > BZ,CR,SV,GT,HN,NI,PA
+
+## Installing this task
+
+Find this task [in the library at tasks.mechanic.dev](https://tasks.mechanic.dev/auto-tag-orders-by-shipping-address-country), and use the "Try this task" button. Or, import [this task's JSON export](../../tasks/auto-tag-orders-by-shipping-address-country.json) – see [Importing and exporting tasks](https://learn.mechanic.dev/core/tasks/import-and-export) to learn how imports work.
+
+## Contributions
+
+Found a bug? Got an improvement to add? Start here: [../../CONTRIBUTING.md](../../CONTRIBUTING.md).
+
+## Task requests
+
+Submit your [task requests](https://mechanic.canny.io/task-requests) for consideration by the Mechanic community, and they may be chosen for development and inclusion in the [task library](https://tasks.mechanic.dev/)!
+
+```
+
+## High-Level Overview
+
+Markdown documentation: Auto-tag orders by shipping address country
+
+## Detailed Analysis
+
+Detailed analysis varies by file type. See source code above for full content.
+
+## Key Components
+
+See detailed analysis above for component breakdown.
+
+## Usage and Examples
+
+Usage depends on the project context. See related files for integration examples.
+
+## Dependencies and Related Files
+
+No explicit dependencies detected.
+
+## Security and Performance Notes
+
+No obvious security concerns detected in automated scan.
+
+## Testing and Validation
+
+Testing should be performed according to project standards.

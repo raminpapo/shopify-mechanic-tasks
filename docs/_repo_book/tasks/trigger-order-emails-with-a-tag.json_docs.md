@@ -1,0 +1,78 @@
+# trigger-order-emails-with-a-tag.json
+
+## File Metadata
+
+- **Path**: `tasks/trigger-order-emails-with-a-tag.json`
+- **Type**: JSON
+- **Size**: 4695 bytes (26 lines, ~534 words)
+- **Last Modified**: 2025-11-18T08:15:27.000Z
+
+## Original Source
+
+```json
+{
+  "docs": "This task monitors order tags, and sends out an email that you configure whenever a certain tag is added. Supports email templates, and sending to custom recipients.\n\nThis task monitors order tags, and sends out an email that you configure whenever a certain tag is added.\r\n\r\nBy default, this email will be sent to the address on file for the order. However, you can specify a custom recipient by tagging the order with \"email:custom@example.com\". (This example assumes you use \"email\" as your email trigger tag.)\r\n\r\nWhen this task sends out an email, it removes the tag that triggered the message, replacing it with the email used for delivery, prefixed with the \"email sent\" tag.\r\n\r\nFeel free to tag the order with multiple trigger tags at once, e.g. \"email\", \"email:customer@example.com\", \"email:sales@example.com\". After processing, Mechanic will leave the task tagged \"sent\", \"sent:customer@example.com:sent\", \"sent:sales@example\", leaving any and all other tags untouched.\r\n\r\nPlease note: Shopify restricts order tags to 40 characters in length.\r\n\r\nTo re-use your store's confirmation email template, or to use any other email template, [configure your email template with Mechanic](https://help.usemechanic.com/en/articles/2722264-add-an-email-template), and add the Mechanic email template name to your task.",
+  "halt_action_run_sequence_on_error": false,
+  "name": "Trigger order emails with a tag",
+  "online_store_javascript": null,
+  "options": {
+    "email_trigger_tag__required": "email",
+    "email_sent_tag__required": "sent",
+    "email_subject__required": "About your order: {{ order.name }}",
+    "email_body_html__required_multiline_code": null
+  },
+  "order_status_javascript": null,
+  "perform_action_runs_in_sequence": false,
+  "script": "{% if event.preview %}\n  {% assign order = '{\"admin_graphql_api_id\":\"gid://shopify/Order/1234567890\"}' | parse_json %}\n  {% assign order[\"email\"] = \"customer@example.com\" %}\n  {% assign order[\"tags\"] = options.email_trigger_tag__required %}\n{% endif %}\n\n{% assign email_recipient = order.email %}\n{% assign email_trigger_root = options.email_trigger_tag__required %}\n{% assign email_trigger_root_to_match = email_trigger_root | downcase %}\n{% assign email_sent_root = options.email_sent_tag__required %}\n{% assign email_sent_root_to_match = email_sent_root | downcase %}\n\n{% assign email_recipients = array %}\n{% assign order_tags_to_add = array %}\n{% assign order_tags_to_remove = array %}\n\n{% assign order_tags = order.tags | downcase | split: \", \" %}\n\n{% for order_tag in order_tags %}\n  {% assign new_email_recipient = nil %}\n\n  {% assign parts = order_tag | downcase | split: \":\" %}\n  {% if parts[0] == email_trigger_root_to_match %}\n    {% if parts.size == 1 %}\n      {% assign new_email_recipient = order.email %}\n    {% elsif parts[1] contains \"@\" %}\n      {% assign new_email_recipient = parts[1] %}\n    {% endif %}\n  {% endif %}\n\n  {% if new_email_recipient != blank %}\n    {% assign email_recipients[email_recipients.size] = new_email_recipient %}\n    {% assign order_tags_to_remove[order_tags_to_remove.size] = order_tag %}\n    {% assign order_tags_to_add[order_tags_to_add.size] = email_sent_root | append: \":\" | append: new_email_recipient %}\n  {% endif %}\n{% endfor %}\n\n{% for email_recipient in email_recipients %}\n  {% action \"email\" %}\n    {\n      \"to\": {{ email_recipient | json }},\n      \"subject\": {{ options.email_subject__required | json }},\n      \"body\": {{ options.email_body_html__required_multiline_code | strip | json }},\n      \"reply_to\": {{ shop.customer_email | json }},\n      \"from_display_name\": {{ shop.name | json }}\n    }\n  {% endaction %}\n{% endfor %}\n\n{% if order_tags_to_add != blank or order_tags_to_remove != blank %}\n  {% action \"shopify\" %}\n    mutation {\n      {% if order_tags_to_add != blank %}\n        tagsAdd(\n          id: {{ order.admin_graphql_api_id | json }}\n          tags: {{ order_tags_to_add | json }}\n        ) {\n          userErrors {\n            field\n            message\n          }\n        }\n      {% endif %}\n\n      {% if order_tags_to_remove != blank %}\n        tagsRemove(\n          id: {{ order.admin_graphql_api_id | json }}\n          tags: {{ order_tags_to_remove | json }}\n        ) {\n          userErrors {\n            field\n            message\n          }\n        }\n      {% endif %}\n    }\n  {% endaction %}\n{% endif %}",
+  "subscriptions": [
+    "shopify/orders/updated"
+  ],
+  "subscriptions_template": "shopify/orders/updated",
+  "tags": [
+    "Email",
+    "Orders",
+    "Tag",
+    "Watch"
+  ]
+}
+
+```
+
+## High-Level Overview
+
+This JSON file contains configuration data with 11 top-level keys. Name: "Trigger order emails with a tag". 
+
+## Detailed Analysis
+
+**JSON Structure:**
+
+- `docs`: string
+- `halt_action_run_sequence_on_error`: boolean
+- `name`: string
+- `online_store_javascript`: object
+- `options`: object
+- `order_status_javascript`: object
+- `perform_action_runs_in_sequence`: boolean
+- `script`: string
+- `subscriptions`: Array
+- `subscriptions_template`: string
+
+## Key Components
+
+See detailed analysis above for component breakdown.
+
+## Usage and Examples
+
+Usage depends on the project context. See related files for integration examples.
+
+## Dependencies and Related Files
+
+No explicit dependencies detected.
+
+## Security and Performance Notes
+
+No obvious security concerns detected in automated scan.
+
+## Testing and Validation
+
+Testing should be performed according to project standards.

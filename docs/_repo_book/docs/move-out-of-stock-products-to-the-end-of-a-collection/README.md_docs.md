@@ -1,0 +1,118 @@
+# README.md
+
+## File Metadata
+
+- **Path**: `docs/move-out-of-stock-products-to-the-end-of-a-collection/README.md`
+- **Type**: Markdown
+- **Size**: 3813 bytes (77 lines, ~446 words)
+- **Last Modified**: 2025-11-18T08:15:27.000Z
+
+## Original Source
+
+```markdown
+# Move out-of-stock products to the end of a collection
+
+Tags: Collections, Out of Stock, Sort
+
+This task re-sorts your collections, beginning with the sort order of your choice (alphabetically, best selling first, etc), and then moving all out-of-stock products to the very end of the collection.
+
+* View in the task library: [tasks.mechanic.dev/move-out-of-stock-products-to-the-end-of-a-collection](https://tasks.mechanic.dev/move-out-of-stock-products-to-the-end-of-a-collection)
+* Task JSON, for direct import: [task.json](../../tasks/move-out-of-stock-products-to-the-end-of-a-collection.json)
+* Preview task code: [script.liquid](./script.liquid)
+
+## Default options
+
+```json
+{
+  "base_sort_order__required": "ALPHA_ASC",
+  "collection_titles_or_ids_to_include__array": null,
+  "collection_titles_or_ids_to_exclude__array": null,
+  "force_manual_sorting_on_collections__boolean": false,
+  "run_hourly__boolean": false,
+  "run_daily__boolean": false
+}
+```
+
+[Learn about task options in Mechanic](https://learn.mechanic.dev/core/tasks/options)
+
+## Subscriptions
+
+```liquid
+mechanic/user/trigger
+{% if options.run_hourly__boolean %}
+  mechanic/scheduler/hourly
+{% elsif options.run_daily__boolean %}
+  mechanic/scheduler/daily
+{% endif %}
+```
+
+[Learn about event subscriptions in Mechanic](https://learn.mechanic.dev/core/tasks/subscriptions)
+
+## Documentation
+
+This task re-sorts your collections, beginning with the sort order of your choice (alphabetically, best selling first, etc), and then moving all out-of-stock products to the very end of the collection.
+
+Run this task manually to re-sort your collections on demand. Optionally, configure this task to run hourly or nightly as well.
+
+By default, this task will run against **ALL** of your collections. Alternatively, you may configure this task to only _include_ certain collections using each collection's handle, or its ID. [Learn how to find the collection IDs.](https://learn.mechanic.dev/techniques/finding-a-resource-id)
+
+Conversely, you may configure this task to _exclude_ certain collections using each collection's handle, or its ID, in which case it will run against all collections except the ones in this list. [Note: if there are any collections entered into the inclusion list, then the exclusion list will be ignored.]
+
+The combination of inclusion and exclusion options _can_ allow multiple copies of this task to run (to use different base sorting for instance), provided they are configured properly.
+
+This task will skip any collections it encounters if the collection sorting is not already set to manual. Check the "Force manual sorting on collections" option to have the task update those collections to the manual sorting required by this task.
+
+You may use any of these options for the base sort order:
+
+* MANUAL
+* ALPHA_ASC
+* ALPHA_DESC
+* BEST_SELLING
+* CREATED
+* CREATED_DESC
+* PRICE_ASC
+* PRICE_DESC
+
+__Note__: To function correctly, the "Perform action runs in sequence" option should stay enabled in the task's advanced settings.
+
+## Installing this task
+
+Find this task [in the library at tasks.mechanic.dev](https://tasks.mechanic.dev/move-out-of-stock-products-to-the-end-of-a-collection), and use the "Try this task" button. Or, import [this task's JSON export](../../tasks/move-out-of-stock-products-to-the-end-of-a-collection.json) – see [Importing and exporting tasks](https://learn.mechanic.dev/core/tasks/import-and-export) to learn how imports work.
+
+## Contributions
+
+Found a bug? Got an improvement to add? Start here: [../../CONTRIBUTING.md](../../CONTRIBUTING.md).
+
+## Task requests
+
+Submit your [task requests](https://mechanic.canny.io/task-requests) for consideration by the Mechanic community, and they may be chosen for development and inclusion in the [task library](https://tasks.mechanic.dev/)!
+
+```
+
+## High-Level Overview
+
+Markdown documentation: Move out-of-stock products to the end of a collection
+
+## Detailed Analysis
+
+Detailed analysis varies by file type. See source code above for full content.
+
+## Key Components
+
+See detailed analysis above for component breakdown.
+
+## Usage and Examples
+
+Usage depends on the project context. See related files for integration examples.
+
+## Dependencies and Related Files
+
+No explicit dependencies detected.
+
+## Security and Performance Notes
+
+No obvious security concerns detected in automated scan.
+
+## Testing and Validation
+
+Testing should be performed according to project standards.

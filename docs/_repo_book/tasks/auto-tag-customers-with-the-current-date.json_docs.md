@@ -1,0 +1,77 @@
+# auto-tag-customers-with-the-current-date.json
+
+## File Metadata
+
+- **Path**: `tasks/auto-tag-customers-with-the-current-date.json`
+- **Type**: JSON
+- **Size**: 1710 bytes (25 lines, ~175 words)
+- **Last Modified**: 2025-11-18T08:15:27.000Z
+
+## Original Source
+
+```json
+{
+  "docs": "Use this task to tag incoming customers with the current date/time, using the format of your choice, and optionally a prefix and suffix. If you like, enable \"Wait until the customer is enabled\" to apply the tag when the customer's online account is activated, rather than when the customer is first created.\r\n\r\nTo customize the date/time format, use an \"strftime\" reference, like [www.strfti.me](http://www.strfti.me/).",
+  "halt_action_run_sequence_on_error": false,
+  "name": "Auto-tag new customers with the current date",
+  "online_store_javascript": null,
+  "options": {
+    "tag_date_format__required": "%Y%m%d",
+    "tag_prefix": "signup-",
+    "tag_suffix": null,
+    "wait_until_the_customer_is_enabled__boolean": null
+  },
+  "order_status_javascript": null,
+  "perform_action_runs_in_sequence": false,
+  "script": "{% assign tag = \"now\" | date: options.tag_date_format__required | prepend: options.tag_prefix | append: options.tag_suffix %}\n\n{% if event.preview %}\n  {% assign customer = hash %}\n  {% assign customer[\"admin_graphql_api_id\"] = \"gid://shopify/Customer/12345\" %}\n{% endif %}\n\n{% action \"shopify\" %}\n  mutation {\n    tagsAdd(\n      id: {{ customer.admin_graphql_api_id | json }}\n      tags: {{ tag | json }}\n    ) {\n      userErrors {\n        field\n        message\n      }\n    }\n  }\n{% endaction %}",
+  "subscriptions": [
+    "shopify/customers/create",
+    "shopify/customers/create"
+  ],
+  "subscriptions_template": "{% if options.wait_until_the_customer_is_enabled__boolean %}\n  shopify/customers/enable\n{% else %}\n  shopify/customers/create\n{% endif %}\nshopify/customers/create",
+  "tags": [
+    "Auto-Tag",
+    "Customers"
+  ]
+}
+
+```
+
+## High-Level Overview
+
+This JSON file contains configuration data with 11 top-level keys. Name: "Auto-tag new customers with the current date". 
+
+## Detailed Analysis
+
+**JSON Structure:**
+
+- `docs`: string
+- `halt_action_run_sequence_on_error`: boolean
+- `name`: string
+- `online_store_javascript`: object
+- `options`: object
+- `order_status_javascript`: object
+- `perform_action_runs_in_sequence`: boolean
+- `script`: string
+- `subscriptions`: Array
+- `subscriptions_template`: string
+
+## Key Components
+
+See detailed analysis above for component breakdown.
+
+## Usage and Examples
+
+Usage depends on the project context. See related files for integration examples.
+
+## Dependencies and Related Files
+
+No explicit dependencies detected.
+
+## Security and Performance Notes
+
+No obvious security concerns detected in automated scan.
+
+## Testing and Validation
+
+Testing should be performed according to project standards.

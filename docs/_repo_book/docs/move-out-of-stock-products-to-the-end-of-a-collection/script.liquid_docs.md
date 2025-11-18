@@ -1,0 +1,337 @@
+# script.liquid
+
+## File Metadata
+
+- **Path**: `docs/move-out-of-stock-products-to-the-end-of-a-collection/script.liquid`
+- **Type**: Liquid Template
+- **Size**: 8926 bytes (296 lines, ~895 words)
+- **Last Modified**: 2025-11-18T08:15:27.000Z
+
+## Original Source
+
+```liquid
+{% assign allowed_base_sort_orders = "MANUAL,BEST_SELLING,ALPHA_ASC,ALPHA_DESC,PRICE_DESC,PRICE_ASC,CREATED_DESC,CREATED" | split: "," %}
+
+{% unless allowed_base_sort_orders contains options.base_sort_order__required %}
+  {% error %}
+    {{ allowed_base_sort_orders | join: ", " | prepend: "Base sort order must be one of: " | json }}
+  {% enderror %}
+{% endunless %}
+
+{% log %}
+  {{ options.base_sort_order__required | prepend: "Base sort order for this task run: " | json }}
+{% endlog %}
+
+{% assign product_sort_order = options.base_sort_order__required %}
+{% assign reverse_sort = nil %}
+
+{% case product_sort_order %}
+  {% when "ALPHA_ASC" %}
+    {% assign product_sort_order = "TITLE" %}
+
+  {% when "ALPHA_DESC" %}
+    {% assign product_sort_order = "TITLE" %}
+    {% assign reverse_sort = true %}
+
+  {% when "CREATED_DESC" %}
+    {% assign product_sort_order = "CREATED" %}
+    {% assign reverse_sort = true %}
+
+  {% when "PRICE_ASC" %}
+    {% assign product_sort_order = "PRICE" %}
+
+  {% when "PRICE_DESC" %}
+    {% assign product_sort_order = "PRICE" %}
+    {% assign reverse_sort = true %}
+{% endcase %}
+
+{% assign collection_handles_or_ids_to_include = options.collection_handles_or_ids_to_include__array %}
+{% assign collection_handles_or_ids_to_exclude = options.collection_handles_or_ids_to_exclude__array %}
+{% assign force_manual_sorting_on_collections = options.force_manual_sorting_on_collections__boolean %}
+
+{% assign collections = shop.collections %}
+
+{% if event.preview %}
+  {% capture collections_json %}
+    [
+      {
+        "id": {{ collection_handles_or_ids_to_include.first | default: "1234567890" | json }},
+        "admin_graphql_api_id": "gid://shopify/Collection/1234567890"
+      }
+    ]
+  {% endcapture %}
+
+  {% assign collections = collections_json | parse_json %}
+{% endif %}
+
+{% for collection in collections %}
+  {% assign collection_id_string = "" | append: collection.id %}
+
+  {% if collection_handles_or_ids_to_include != blank  %}
+    {% unless collection_handles_or_ids_to_include contains collection_id_string
+      or collection_handles_or_ids_to_include contains collection.handle %}
+      {% continue %}
+    {% endunless %}
+
+  {% elsif collection_handles_or_ids_to_exclude != blank  %}
+    {% if collection_handles_or_ids_to_exclude contains collection_id_string
+      or collection_handles_or_ids_to_exclude contains collection.handle %}
+      {% continue %}
+    {% endif %}
+  {% endif %}
+
+  {% if collection.sort_order != "manual" %}
+    {% if force_manual_sorting_on_collections or event.preview %}
+      {% action "shopify" %}
+        mutation {
+          collectionUpdate(
+            input: {
+              id: {{ collection.admin_graphql_api_id | json }}
+              sortOrder: MANUAL
+            }
+          ) {
+            userErrors {
+              field
+              message
+            }
+          }
+        }
+      {% endaction %}
+
+    {% else %}
+      {% log %}
+        {{ collection.title | json | append: " is not configured for manual sorting; skipping." | json }}
+      {% endlog %}
+
+      {% continue %}
+    {% endif %}
+  {% endif %}
+
+  {% assign all_product_ids_current_sort = array %}
+  {% assign cursor = nil %}
+
+  {% for n in (0..100) %}
+    {% capture query %}
+      query {
+        collection(id: {{ collection.admin_graphql_api_id | json }}) {
+          products(
+            sortKey: COLLECTION_DEFAULT
+            first: 250
+            after: {{ cursor | json }}
+          ) {
+            pageInfo {
+              hasNextPage
+              endCursor
+            }
+            nodes {
+              id
+            }
+          }
+        }
+      }
+    {% endcapture %}
+
+    {% assign result = query | shopify %}
+
+    {% assign product_ids_batch = result.data.collection.products.nodes | map: "id" %}
+    {% assign all_product_ids_current_sort = all_product_ids_current_sort | concat: product_ids_batch %}
+
+    {% if result.data.collection.products.pageInfo.hasNextPage %}
+      {% assign cursor = result.data.collection.products.pageInfo.endCursor %}
+    {% else %}
+      {% break %}
+    {% endif %}
+  {% endfor %}
+
+  {% assign in_stock_product_ids = array %}
+  {% assign out_of_stock_product_ids = array %}
+  {% assign cursor = nil %}
+
+  {% for n in (0..3000) %}
+    {% capture query %}
+      query {
+        collection(id: {{ collection.admin_graphql_api_id | json }}) {
+          products(
+            sortKey: {{ product_sort_order }}
+            reverse: {{ reverse_sort | json }}
+            first: 9
+            after: {{ cursor | json }}
+          ) {
+            pageInfo {
+              hasNextPage
+              endCursor
+            }
+            nodes {
+              id
+              tracksInventory
+              variants(first: 100) {
+                nodes {
+                  inventoryPolicy
+                  inventoryQuantity
+                }
+              }
+            }
+          }
+        }
+      }
+    {% endcapture %}
+
+    {% assign result = query | shopify %}
+
+    {% if event.preview %}
+      {% capture result_json %}
+        {
+          "data": {
+            "collection": {
+              "products": {
+                "nodes": [
+                  {
+                    "id": "gid://shopify/Product/1234567890",
+                    "tracksInventory": true,
+                    "variants": {
+                      "nodes": [
+                        {
+                          "inventoryPolicy": "DENY",
+                          "inventoryQuantity": 0
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "gid://shopify/Product/2345678901",
+                    "tracksInventory": true,
+                    "variants": {
+                      "nodes": [
+                        {
+                          "inventoryPolicy": "CONTINUE",
+                          "inventoryQuantity": 0
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "gid://shopify/Product/3456789012",
+                    "tracksInventory": false
+                  },
+                  {
+                    "id": "gid://shopify/Product/4567890123",
+                    "tracksInventory": true,
+                    "variants": {
+                      "nodes": [
+                        {
+                          "inventoryPolicy": "DENY",
+                          "inventoryQuantity": 0
+                        },
+                        {
+                          "inventoryPolicy": "CONTINUE",
+                          "inventoryQuantity": 0
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      {% endcapture %}
+
+      {% assign result = result_json | parse_json %}
+    {% endif %}
+
+    {% for product in result.data.collection.products.nodes %}
+      {% assign has_in_stock_variant = nil %}
+
+      {% unless product.tracksInventory %}
+        {% assign has_in_stock_variant = true %}
+
+      {% else %}
+        {% for variant in product.variants.nodes %}
+          {% if variant.inventoryPolicy == "CONTINUE" or variant.inventoryQuantity > 0 %}
+            {% assign has_in_stock_variant = true %}
+            {% break %}
+          {% endif %}
+        {% endfor %}
+      {% endunless %}
+
+      {% if has_in_stock_variant %}
+        {% assign in_stock_product_ids[in_stock_product_ids.size] = product.id %}
+      {% else %}
+        {% assign out_of_stock_product_ids[out_of_stock_product_ids.size] = product.id %}
+      {% endif %}
+    {% endfor %}
+
+    {% if result.data.collection.products.pageInfo.hasNextPage %}
+      {% assign cursor = result.data.collection.products.pageInfo.endCursor %}
+    {% else %}
+      {% break %}
+    {% endif %}
+  {% endfor %}
+
+  {% assign all_product_ids = in_stock_product_ids | concat: out_of_stock_product_ids %}
+
+  {% assign moves = array %}
+
+  {% for product_id in all_product_ids %}
+    {% if all_product_ids_current_sort[forloop.index0] != product_id %}
+      {% assign move = hash %}
+      {% assign move["id"] = product_id %}
+      {% assign move["newPosition"] = "" | append: forloop.index0 %}
+      {% assign moves[moves.size] = move %}
+    {% endif %}
+  {% endfor %}
+
+  {% assign move_groups = moves | in_groups_of: 250, fill_with: false %}
+
+  {% for move_group in move_groups %}
+    {% action "shopify" %}
+      mutation {
+        collectionReorderProducts(
+          id: {{ collection.admin_graphql_api_id | json }}
+          moves: {{ move_group | graphql_arguments }}
+        ) {
+          userErrors {
+            field
+            message
+          }
+        }
+      }
+    {% endaction %}
+
+  {% else %}
+    {% log
+      message: "No position moves necessary for this collection, everything is already in its appropriate sort order.",
+      collection: collection.title
+    %}
+  {% endfor %}
+{% endfor %}
+
+```
+
+## High-Level Overview
+
+Source file containing 296 lines of code.
+
+## Detailed Analysis
+
+Detailed analysis varies by file type. See source code above for full content.
+
+## Key Components
+
+See detailed analysis above for component breakdown.
+
+## Usage and Examples
+
+Usage depends on the project context. See related files for integration examples.
+
+## Dependencies and Related Files
+
+No explicit dependencies detected.
+
+## Security and Performance Notes
+
+No obvious security concerns detected in automated scan.
+
+## Testing and Validation
+
+Testing should be performed according to project standards.

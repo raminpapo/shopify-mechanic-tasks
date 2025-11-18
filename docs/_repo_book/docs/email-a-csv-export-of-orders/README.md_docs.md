@@ -1,0 +1,93 @@
+# README.md
+
+## File Metadata
+
+- **Path**: `docs/email-a-csv-export-of-orders/README.md`
+- **Type**: Markdown
+- **Size**: 2591 bytes (52 lines, ~276 words)
+- **Last Modified**: 2025-11-18T08:15:27.000Z
+
+## Original Source
+
+```markdown
+# Email a CSV export of orders
+
+Tags: CSV, Email, Export, Orders
+
+Use this task to generate and email a CSV of orders, including one row per line item. Filter with a search query or by tags, and auto-tag orders as they're exported. Run the export on demand, and/or nightly. This task is also useful as a template for further development.
+
+* View in the task library: [tasks.mechanic.dev/email-a-csv-export-of-orders](https://tasks.mechanic.dev/email-a-csv-export-of-orders)
+* Task JSON, for direct import: [task.json](../../tasks/email-a-csv-export-of-orders.json)
+* Preview task code: [script.liquid](./script.liquid)
+
+## Default options
+
+```json
+{
+  "search_query_for_orders": "fulfillment_status:unshipped",
+  "ignore_orders_with_this_tag": "exported",
+  "add_this_tag_after_export": "exported",
+  "export_email_recipient__email_required": "",
+  "export_email_subject__required": "Unfulfilled orders for {{ \"now\" | date: \"%Y-%m-%d\" }}",
+  "export_email_body__required_multiline": "Hello,\n\nPlease see the attachment for currently unfulfilled orders.\n\nThanks,\nMechanic, for {{ shop.name }}",
+  "export_csv_filename__required": "unfulfilled-orders-{{ \"now\" | date: \"%Y-%m-%d\" }}",
+  "run_export_nightly__boolean": false
+}
+```
+
+[Learn about task options in Mechanic](https://learn.mechanic.dev/core/tasks/options)
+
+## Subscriptions
+
+```liquid
+mechanic/user/trigger
+{% if options.run_export_nightly__boolean %}mechanic/scheduler/daily{% endif %}
+```
+
+[Learn about event subscriptions in Mechanic](https://learn.mechanic.dev/core/tasks/subscriptions)
+
+## Documentation
+
+Use this task to generate and email a CSV of orders, including one row per line item. Filter with a search query or by tags, and auto-tag orders as they're exported. Run the export on demand, and/or nightly. This task is also useful as a template for further development.
+
+## Installing this task
+
+Find this task [in the library at tasks.mechanic.dev](https://tasks.mechanic.dev/email-a-csv-export-of-orders), and use the "Try this task" button. Or, import [this task's JSON export](../../tasks/email-a-csv-export-of-orders.json) – see [Importing and exporting tasks](https://learn.mechanic.dev/core/tasks/import-and-export) to learn how imports work.
+
+## Contributions
+
+Found a bug? Got an improvement to add? Start here: [../../CONTRIBUTING.md](../../CONTRIBUTING.md).
+
+## Task requests
+
+Submit your [task requests](https://mechanic.canny.io/task-requests) for consideration by the Mechanic community, and they may be chosen for development and inclusion in the [task library](https://tasks.mechanic.dev/)!
+
+```
+
+## High-Level Overview
+
+Markdown documentation: Email a CSV export of orders
+
+## Detailed Analysis
+
+Detailed analysis varies by file type. See source code above for full content.
+
+## Key Components
+
+See detailed analysis above for component breakdown.
+
+## Usage and Examples
+
+Usage depends on the project context. See related files for integration examples.
+
+## Dependencies and Related Files
+
+No explicit dependencies detected.
+
+## Security and Performance Notes
+
+No obvious security concerns detected in automated scan.
+
+## Testing and Validation
+
+Testing should be performed according to project standards.

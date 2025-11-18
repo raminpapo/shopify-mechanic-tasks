@@ -1,0 +1,94 @@
+# README.md
+
+## File Metadata
+
+- **Path**: `docs/keep-inventory-levels-in-sync-within-products/README.md`
+- **Type**: Markdown
+- **Size**: 2689 bytes (53 lines, ~319 words)
+- **Last Modified**: 2025-11-18T08:15:27.000Z
+
+## Original Source
+
+```markdown
+# Keep inventory levels in sync within products
+
+Tags: Inventory, Products, Sync
+
+Useful for selling, say, a limited print with different framing options, this task makes sure that a product's inventory levels, for each variant and location, are all kept in sync.
+
+* View in the task library: [tasks.mechanic.dev/keep-inventory-levels-in-sync-within-products](https://tasks.mechanic.dev/keep-inventory-levels-in-sync-within-products)
+* Task JSON, for direct import: [task.json](../../tasks/keep-inventory-levels-in-sync-within-products.json)
+* Preview task code: [script.liquid](./script.liquid)
+
+## Default options
+
+```json
+{
+  "filter_by_these_location_names__array": [],
+  "filter_by_these_product_types__array": []
+}
+```
+
+[Learn about task options in Mechanic](https://learn.mechanic.dev/core/tasks/options)
+
+## Subscriptions
+
+```liquid
+shopify/inventory_levels/update
+```
+
+[Learn about event subscriptions in Mechanic](https://learn.mechanic.dev/core/tasks/subscriptions)
+
+## Documentation
+
+Useful for selling, say, a limited print with different framing options, this task makes sure that a product's inventory levels, for each variant and location, are all kept in sync.
+
+When an inventory level is updated, this task will update the inventory for all other variants of the same product.
+
+Optionally, configure this task to filter for certain location names and product types. If you leave these blank, the task will monitor and update inventory across all locations, and for all product types.
+
+**Limitations**
+
+Changes to multiple inventory items for a single product, within the span of 60 seconds, will result in only the first inventory change being applied to all inventory items. For example, if a customer purchases a framed _and_ unframed version of the same print, the inventory levels for that product will only be decremented by 1, not by 2. If this is causing trouble for you, let us know!
+
+## Installing this task
+
+Find this task [in the library at tasks.mechanic.dev](https://tasks.mechanic.dev/keep-inventory-levels-in-sync-within-products), and use the "Try this task" button. Or, import [this task's JSON export](../../tasks/keep-inventory-levels-in-sync-within-products.json) – see [Importing and exporting tasks](https://learn.mechanic.dev/core/tasks/import-and-export) to learn how imports work.
+
+## Contributions
+
+Found a bug? Got an improvement to add? Start here: [../../CONTRIBUTING.md](../../CONTRIBUTING.md).
+
+## Task requests
+
+Submit your [task requests](https://mechanic.canny.io/task-requests) for consideration by the Mechanic community, and they may be chosen for development and inclusion in the [task library](https://tasks.mechanic.dev/)!
+
+```
+
+## High-Level Overview
+
+Markdown documentation: Keep inventory levels in sync within products
+
+## Detailed Analysis
+
+Detailed analysis varies by file type. See source code above for full content.
+
+## Key Components
+
+See detailed analysis above for component breakdown.
+
+## Usage and Examples
+
+Usage depends on the project context. See related files for integration examples.
+
+## Dependencies and Related Files
+
+No explicit dependencies detected.
+
+## Security and Performance Notes
+
+No obvious security concerns detected in automated scan.
+
+## Testing and Validation
+
+Testing should be performed according to project standards.

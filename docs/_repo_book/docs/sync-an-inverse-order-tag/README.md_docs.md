@@ -1,0 +1,93 @@
+# README.md
+
+## File Metadata
+
+- **Path**: `docs/sync-an-inverse-order-tag/README.md`
+- **Type**: Markdown
+- **Size**: 2801 bytes (52 lines, ~361 words)
+- **Last Modified**: 2025-11-18T08:15:27.000Z
+
+## Original Source
+
+```markdown
+# Sync an inverse order tag
+
+Tags: Auto-Tag, Orders, Sync
+
+Shopify's order group filters allow you to filter by the tags the order contains – but not the tags a order does not contain. Use this task to sync an "inverse" tag to all orders who do not have a particular tag, allowing you to filter orders in Shopify by that inverse tag.
+
+* View in the task library: [tasks.mechanic.dev/sync-an-inverse-order-tag](https://tasks.mechanic.dev/sync-an-inverse-order-tag)
+* Task JSON, for direct import: [task.json](../../tasks/sync-an-inverse-order-tag.json)
+* Preview task code: [script.liquid](./script.liquid)
+
+## Default options
+
+```json
+{
+  "order_tag_to_watch__required": "wholesale",
+  "order_tag_to_use_when_missing__required": "retail"
+}
+```
+
+[Learn about task options in Mechanic](https://learn.mechanic.dev/core/tasks/options)
+
+## Subscriptions
+
+```liquid
+shopify/orders/create
+shopify/orders/updated
+mechanic/user/trigger
+mechanic/shopify/bulk_operation
+```
+
+[Learn about event subscriptions in Mechanic](https://learn.mechanic.dev/core/tasks/subscriptions)
+
+## Documentation
+
+Shopify's order group filters allow you to filter by the tags the order contains – but not the tags a order does not contain. Use this task to sync an "inverse" tag to all orders who do not have a particular tag, allowing you to filter orders in Shopify by that inverse tag.
+
+To explain by example, if you've already tagged your wholesale orders with "wholesale", configure the "order tag to watch" option with "wholesale", and the "order tag to use when missing" option with "retail". This task will automatically tag all non-wholesale orders with "retail", and automatically remove that tag from any orders who later receive the tag "wholesale". Please note: if you remove the "retail" tag, this task will simply re-add it. To remove the "retail" tag, you would need to _add_ the "wholesale" tag to that order.
+
+Run this task manually to scan all of the orders in your store. Otherwise, this task will monitor and sync tags for all new and updated orders, as they come through.
+
+## Installing this task
+
+Find this task [in the library at tasks.mechanic.dev](https://tasks.mechanic.dev/sync-an-inverse-order-tag), and use the "Try this task" button. Or, import [this task's JSON export](../../tasks/sync-an-inverse-order-tag.json) – see [Importing and exporting tasks](https://learn.mechanic.dev/core/tasks/import-and-export) to learn how imports work.
+
+## Contributions
+
+Found a bug? Got an improvement to add? Start here: [../../CONTRIBUTING.md](../../CONTRIBUTING.md).
+
+## Task requests
+
+Submit your [task requests](https://mechanic.canny.io/task-requests) for consideration by the Mechanic community, and they may be chosen for development and inclusion in the [task library](https://tasks.mechanic.dev/)!
+
+```
+
+## High-Level Overview
+
+Markdown documentation: Sync an inverse order tag
+
+## Detailed Analysis
+
+Detailed analysis varies by file type. See source code above for full content.
+
+## Key Components
+
+See detailed analysis above for component breakdown.
+
+## Usage and Examples
+
+Usage depends on the project context. See related files for integration examples.
+
+## Dependencies and Related Files
+
+No explicit dependencies detected.
+
+## Security and Performance Notes
+
+No obvious security concerns detected in automated scan.
+
+## Testing and Validation
+
+Testing should be performed according to project standards.

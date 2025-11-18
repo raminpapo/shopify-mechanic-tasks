@@ -1,0 +1,170 @@
+# script.liquid
+
+## File Metadata
+
+- **Path**: `docs/auto-capture-payments-when-an-order-is-created/script.liquid`
+- **Type**: Liquid Template
+- **Size**: 3866 bytes (129 lines, ~390 words)
+- **Last Modified**: 2025-11-18T08:15:27.000Z
+
+## Original Source
+
+```liquid
+{% assign min = options.minutes_to_wait_before_capturing__number | at_least: 0 %}
+{% assign filter_orders_by_this_tag = options.filter_orders_by_this_tag %}
+{% assign capture_orders_with_a_high_risk_level = options.capture_orders_with_a_high_risk_level__boolean %}
+{% assign capture_orders_with_a_medium_risk_level = options.capture_orders_with_a_medium_risk_level__boolean %}
+{% assign capture_orders_with_a_low_risk_level = options.capture_orders_with_a_low_risk_level__boolean %}
+
+{% capture query %}
+  query {
+    order(id: {{ order.admin_graphql_api_id | json }}) {
+      id
+      name
+      displayFinancialStatus
+      tags
+      riskLevel
+      transactions(capturable: true) {
+        id
+        kind
+        totalUnsettledSet {
+          presentmentMoney {
+            amount
+            currencyCode
+          }
+        }
+      }
+    }
+  }
+{% endcapture %}
+
+{% assign result = query | shopify %}
+
+{% if event.preview %}
+  {% if capture_orders_with_a_high_risk_level %}
+    {% assign preview_risk_level = "HIGH" %}
+  {% elsif capture_orders_with_a_medium_risk_level %}
+    {% assign preview_risk_level = "MEDIUM" %}
+  {% elsif capture_orders_with_a_low_risk_level %}
+    {% assign preview_risk_level = "LOW" %}
+  {% endif %}
+
+  {% capture result_json %}
+    {
+      "data": {
+        "order": {
+          "id": "gid://shopify/Order/1234567890",
+          "displayFinancialStatus": "AUTHORIZED",
+          "tags": [{{ filter_orders_by_this_tag | json }}],
+          "capturable": true,
+          "riskLevel": {{ preview_risk_level | json }},
+          "transactions": [
+            {
+              "id": "gid://shopify/OrderTransaction/1234567890",
+              "kind": "AUTHORIZATION",
+              "status": "SUCCESS",
+              "totalUnsettledSet": {
+                "presentmentMoney": {
+                  "amount": "12.34",
+                  "currencyCode": "USD"
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  {% endcapture %}
+
+  {% assign result = result_json | parse_json %}
+{% endif %}
+
+{% assign order = result.data.order %}
+
+{% unless order.displayFinancialStatus == "AUTHORIZED" or order.displayFinancialStatus == "PARTIALLY_PAID" %}
+  {% break %}
+{% endunless %}
+
+{% assign do_capture = false %}
+
+{% if order.riskLevel == "HIGH" and capture_orders_with_a_high_risk_level %}
+  {% assign do_capture = true %}
+{% elsif order.riskLevel == "MEDIUM" and capture_orders_with_a_medium_risk_level %}
+  {% assign do_capture = true %}
+{% elsif order.riskLevel == "LOW" and capture_orders_with_a_low_risk_level %}
+  {% assign do_capture = true %}
+{% else %}
+  {% error "Choose at least one risk level to capture for!" %}
+{% endif %}
+
+{% if filter_orders_by_this_tag != blank %}
+  {% unless order.tags contains filter_orders_by_this_tag %}
+    {% assign do_capture = false %}
+  {% endunless %}
+{% endif %}
+
+{% if do_capture %}
+  {% assign authorized_transactions = order.transactions | where: "kind", "AUTHORIZATION" %}
+
+  {% for transaction in authorized_transactions %}
+    {% assign unsettled_amount = transaction.totalUnsettledSet.presentmentMoney.amount | times: 1.0 %}
+
+    {% if unsettled_amount > 0 %}
+      {% action "shopify" %}
+        mutation {
+          orderCapture(
+            input: {
+              id: {{ order.id | json }}
+              parentTransactionId: {{ transaction.id | json }}
+              amount: {{ unsettled_amount | json }}
+              currency: {{ transaction.totalUnsettledSet.presentmentMoney.currencyCode }}
+            }
+          ) {
+            transaction {
+              id
+              status
+              parentTransaction {
+                id
+                kind
+              }
+            }
+            userErrors {
+              field
+              message
+            }
+          }
+        }
+      {% endaction %}
+    {% endif %}
+  {% endfor %}
+{% endif %}
+
+```
+
+## High-Level Overview
+
+Source file containing 129 lines of code.
+
+## Detailed Analysis
+
+Detailed analysis varies by file type. See source code above for full content.
+
+## Key Components
+
+See detailed analysis above for component breakdown.
+
+## Usage and Examples
+
+Usage depends on the project context. See related files for integration examples.
+
+## Dependencies and Related Files
+
+No explicit dependencies detected.
+
+## Security and Performance Notes
+
+No obvious security concerns detected in automated scan.
+
+## Testing and Validation
+
+Testing should be performed according to project standards.

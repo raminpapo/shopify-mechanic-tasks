@@ -1,0 +1,149 @@
+# script.liquid
+
+## File Metadata
+
+- **Path**: `docs/ask-for-reviews-a-week-after-order-fulfillment/script.liquid`
+- **Type**: Liquid Template
+- **Size**: 3230 bytes (108 lines, ~390 words)
+- **Last Modified**: 2025-11-18T08:15:27.000Z
+
+## Original Source
+
+```liquid
+{% comment %}
+  Option order:
+  {{ options.days_to_wait_before_emailing__number_required }}
+  {{ options.only_send_to_customers_who_have_accepted_marketing__boolean }}
+  {{ options.customer_tag_to_add_after_sending }}
+  {{ options.ignore_customers_having_this_tag }}
+  {{ options.ignore_orders_having_this_tag }}
+  {{ options.email_subject__required }}
+  {{ options.email_body__multiline_required }}
+{% endcomment %}
+
+{% assign send_email = true %}
+{% assign order = order.reload %}
+
+{% if event.preview %}
+  {% capture order_json %}
+    {
+      "line_items": [
+        {
+          "product_exists": true
+        }
+      ],
+      "email": "customer@example.com",
+      "tags": "",
+      "customer": {
+        "admin_graphql_api_id": "gid://shopify/Customer/1234567890",
+        "tags": "",
+        "email_marketing_consent": {
+          "state": "subscribed"
+        }
+      }
+    }
+  {% endcapture %}
+
+  {% assign order = order_json | parse_json %}
+{% endif %}
+
+{% assign has_product = false %}
+{% for line_item in order.line_items %}
+  {% if line_item.product_exists %}
+    {% assign has_product = true %}
+    {% break %}
+  {% endif %}
+{% endfor %}
+
+{% if has_product != true %}
+  {% log "Order has no products; skipping" %}
+  {% assign send_email = false %}
+{% endif %}
+
+{% if order.email == blank %}
+  {% assign send_email = false %}
+  {% log "Order has no email on file; skipping" %}
+{% endif %}
+
+{% if options.ignore_orders_having_this_tag != blank %}
+  {% assign order_tags = order.tags | split: ", " %}
+
+  {% if order_tags contains options.ignore_orders_having_this_tag %}
+    {% log message: "Order is currently tagged with the tag to ignore", tag: options.ignore_orders_having_this_tag %}
+    {% assign send_email = false %}
+  {% endif %}
+{% endif %}
+
+{% if order.customer and options.ignore_customers_having_this_tag != blank %}
+  {% assign customer_tags = order.customer.tags | split: ", " %}
+
+  {% if customer_tags contains options.ignore_customers_having_this_tag %}
+    {% log message: "Customer is currently tagged with the tag to ignore", tag: options.ignore_customers_having_this_tag %}
+    {% assign send_email = false %}
+  {% endif %}
+{% endif %}
+
+{% if options.only_send_to_customers_who_have_accepted_marketing__boolean %}
+  {% if order.customer.email_marketing_consent.state != "subscribed" %}
+    {% log "This customer does not accept marketing." %}
+    {% assign send_email = false %}
+  {% endif %}
+{% endif %}
+
+{% if send_email %}
+  {% action "email" %}
+    {
+      "to": {{ order.email | json }},
+      "subject": {{ options.email_subject__required | json }},
+      "body": {{ options.email_body__multiline_required | strip | newline_to_br | json }},
+      "reply_to": {{ shop.customer_email | json }},
+      "from_display_name": {{ shop.name | json }}
+    }
+  {% endaction %}
+
+  {% if order.customer and options.customer_tag_to_add_after_sending != blank %}
+    {% action "shopify" %}
+      mutation {
+        tagsAdd(
+          id: {{ order.customer.admin_graphql_api_id | json }}
+          tags: {{ options.customer_tag_to_add_after_sending | json }}
+        ) {
+          userErrors {
+            field
+            message
+          }
+        }
+      }
+    {% endaction %}
+  {% endif %}
+{% endif %}
+
+```
+
+## High-Level Overview
+
+Source file containing 108 lines of code.
+
+## Detailed Analysis
+
+Detailed analysis varies by file type. See source code above for full content.
+
+## Key Components
+
+See detailed analysis above for component breakdown.
+
+## Usage and Examples
+
+Usage depends on the project context. See related files for integration examples.
+
+## Dependencies and Related Files
+
+No explicit dependencies detected.
+
+## Security and Performance Notes
+
+No obvious security concerns detected in automated scan.
+
+## Testing and Validation
+
+Testing should be performed according to project standards.

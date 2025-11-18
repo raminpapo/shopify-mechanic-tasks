@@ -1,0 +1,110 @@
+# script.liquid
+
+## File Metadata
+
+- **Path**: `docs/automatically-publish-and-unpublish-on-a-monthly-cycle/script.liquid`
+- **Type**: Liquid Template
+- **Size**: 2276 bytes (69 lines, ~278 words)
+- **Last Modified**: 2025-11-18T08:15:27.000Z
+
+## Original Source
+
+```liquid
+{% if options.resource_type__required != "product" and options.resource_type__required != "page" %}
+  {"error": "Set 'Resource type' to either 'product' or 'page'."}
+{% endif %}
+
+{% assign dom = "now" | date: "%-d" | times: 1 %}
+{% assign resource_collection = options.resource_type__required | append: "s" %}
+{% assign resource = shop[resource_collection][options.resource_id__number_required] %}
+
+{% assign publish_dom = options.day_of_the_month_to_publish_resource__number_required %}
+{% assign unpublish_dom = options.day_of_the_month_to_unpublish_resource__number_required %}
+
+{% action "echo" resource_collection, resource.handle, resource.published_at, dom, publish_dom, unpublish_dom %}
+
+{% if publish_dom < unpublish_dom and publish_dom <= dom and dom < unpublish_dom %}
+  {% assign should_be_published = true %}
+{% elsif unpublish_dom < publish_dom and publish_dom <= dom %}
+  {% assign should_be_published = true %}
+{% elsif unpublish_dom < publish_dom and unpublish_dom <= dom and dom <= publish_dom %}
+  {% assign should_be_published = false %}
+{% elsif publish_dom < unpublish_dom and unpublish_dom <= dom  %}
+  {% assign should_be_published = false %}
+{% elsif publish_dom < unpublish_dom and dom < publish_dom %}
+  {% assign should_be_published = false %}
+{% endif %}
+
+{% action "echo" should_be_published %}
+
+{% if event.preview or should_be_published == true %}
+  {% if resource.published_at != blank %}
+    {"log": "Resource is already published; nothing to do."}
+  {% else %}
+    {
+      "action": {
+        "type": "shopify",
+        "options": [
+          "update",
+          [
+            {{ options.resource_type__required | json }},
+            {{ resource.id | json }}
+          ],
+          {
+            "published": true
+          }
+        ]
+      }
+    }
+  {% endif %}
+{% elsif should_be_published == false %}
+  {% if resource.published_at == blank %}
+    {"log": "Resource is already unpublished; nothing to do."}
+  {% else %}
+    {
+      "action": {
+        "type": "shopify",
+        "options": [
+          "update",
+          [
+            {{ options.resource_type__required | json }},
+            {{ resource.id | json }}
+          ],
+          {
+            "published": false
+          }
+        ]
+      }
+    }
+  {% endif %}
+{% endif %}
+
+```
+
+## High-Level Overview
+
+Source file containing 69 lines of code.
+
+## Detailed Analysis
+
+Detailed analysis varies by file type. See source code above for full content.
+
+## Key Components
+
+See detailed analysis above for component breakdown.
+
+## Usage and Examples
+
+Usage depends on the project context. See related files for integration examples.
+
+## Dependencies and Related Files
+
+No explicit dependencies detected.
+
+## Security and Performance Notes
+
+No obvious security concerns detected in automated scan.
+
+## Testing and Validation
+
+Testing should be performed according to project standards.

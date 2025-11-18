@@ -1,0 +1,302 @@
+# script.liquid
+
+## File Metadata
+
+- **Path**: `docs/auto-tag-products-with-incoming-inventory/script.liquid`
+- **Type**: Liquid Template
+- **Size**: 7476 bytes (261 lines, ~665 words)
+- **Last Modified**: 2025-11-18T08:15:27.000Z
+
+## Original Source
+
+```liquid
+{% assign product_tag_to_apply = options.product_tag_to_apply__required | strip %}
+
+{% if event.topic == "shopify/inventory_levels/update" %}
+  {% assign qualifies_to_be_tagged = nil %}
+
+  {% assign cursor = nil %}
+
+  {% for n in (1..34) %}
+    {% capture query %}
+      query {
+        product(id: {{ inventory_level.variant.product.admin_graphql_api_id | json }}) {
+          id
+          tags
+          variants(
+            first: 3
+            after: {{ cursor | json }}
+          ) {
+            pageInfo {
+              hasNextPage
+              endCursor
+            }
+            nodes {
+              inventoryItem {
+                inventoryLevels(first: 100) {
+                  nodes {
+                    quantities(names: "incoming") {
+                      name
+                      quantity
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    {% endcapture %}
+
+    {% assign result = query | shopify %}
+
+    {% if event.preview %}
+      {% capture result_json %}
+        {
+          "data": {
+            "product": {
+              "id": "gid://shopify/Product/1234567890",
+              "variants": {
+                "nodes": [
+                  {
+                    "inventoryItem": {
+                      "inventoryLevels": {
+                        "nodes": [
+                          {
+                            "quantities": [
+                              {
+                                "name": "incoming",
+                                "quantity": 0
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      {% endcapture %}
+
+      {% assign result = result_json | parse_json %}
+    {% endif %}
+
+    {% assign product = result.data.product %}
+
+    {% for variant in product.variants.nodes %}
+      {% for inventory_level in variant.inventoryItem.inventoryLevels.nodes %}
+        {% if inventory_level.quantities.first.quantity > 0 %}
+          {% assign qualifies_to_be_tagged = true %}
+          {% break %}
+        {% endif %}
+      {% endfor %}
+
+      {% if qualifies_to_be_tagged %}
+        {% break %}
+      {% endif %}
+    {% endfor %}
+
+    {% if qualifies_to_be_tagged or product.variants.pageInfo.hasNextPage == false %}
+      {% break %}
+    {% else %}
+      {% assign cursor = product.variants.pageInfo.endCursor %}
+    {% endif %}
+  {% endfor %}
+
+  {% if qualifies_to_be_tagged %}
+    {% unless product.tags contains product_tag_to_apply %}
+      {% action "shopify" %}
+        mutation {
+          tagsAdd(
+            id: {{ product.id | json }}
+            tags: {{ product_tag_to_apply | json }}
+          ) {
+            userErrors {
+              field
+              message
+            }
+          }
+        }
+      {% endaction %}
+    {% endunless %}
+
+  {% else %}
+    {% if product.tags contains product_tag_to_apply %}
+      {% action "shopify" %}
+        mutation {
+          tagsRemove(
+            id: {{ product.id | json }}
+            tags: {{ product_tag_to_apply | json }}
+          ) {
+            userErrors {
+              field
+              message
+            }
+          }
+        }
+      {% endaction %}
+    {% endif %}
+  {% endif %}
+
+{% elsif event.topic == "mechanic/user/trigger" or event.topic contains "mechanic/scheduler/" %}
+  {% capture bulk_operation_query %}
+    query {
+      products {
+        edges {
+          node {
+            __typename
+            id
+            tags
+            variants {
+              edges {
+                node {
+                  __typename
+                  id
+                  inventoryItem {
+                    inventoryLevels {
+                      edges {
+                        node {
+                          __typename
+                          id
+                          quantities(names: "incoming") {
+                            name
+                            quantity
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  {% endcapture %}
+
+  {% action "shopify" %}
+    mutation {
+      bulkOperationRunQuery(
+        query: {{ bulk_operation_query | json }}
+      ) {
+        bulkOperation {
+          id
+          status
+        }
+        userErrors {
+          field
+          message
+        }
+      }
+    }
+  {% endaction %}
+
+{% elsif event.topic == "mechanic/shopify/bulk_operation" %}
+  {% if event.preview %}
+    {% capture jsonl_string %}
+      {"__typename":"Product","id":"gid:\/\/shopify\/Product\/1234567890","tags":["testing"]}
+      {"__typename":"ProductVariant","id":"gid:\/\/shopify\/ProductVariant\/1234567890","inventoryItem":{},"__parentId":"gid:\/\/shopify\/Product\/1234567890"}
+      {"__typename":"InventoryLevel","quantities":[{"name":"incoming","quantity":1}],"__parentId":"gid:\/\/shopify\/ProductVariant\/1234567890"}
+      {"__typename":"Product","id":"gid:\/\/shopify\/Product\/2345678901","tags":[{{ product_tag_to_apply | json }}]}
+      {"__typename":"ProductVariant","id":"gid:\/\/shopify\/ProductVariant\/2345678901","inventoryItem":{},"__parentId":"gid:\/\/shopify\/Product\/2345678901"}
+      {"__typename":"InventoryLevel","quantities":[{"name":"incoming","quantity":1}],"__parentId":"gid:\/\/shopify\/ProductVariant\/2345678901"}
+    {% endcapture %}
+
+    {% assign bulkOperation = hash %}
+    {% assign bulkOperation["objects"] = jsonl_string | parse_jsonl %}
+  {% endif %}
+
+  {% assign bulk_products = bulkOperation.objects | where: "__typename", "Product" %}
+  {% assign bulk_variants = bulkOperation.objects | where: "__typename", "ProductVariant" %}
+  {% assign bulk_inventory_levels = bulkOperation.objects | where: "__typename", "InventoryLevel" %}
+
+  {% for product in bulk_products %}
+    {% assign qualifies_to_be_tagged = nil %}
+
+    {% assign variants = bulk_variants | where: "__parentId", product.id %}
+
+    {% for variant in variants %}
+      {% assign inventory_levels = bulk_inventory_levels | where: "__parentId", variant.id %}
+
+      {% for inventory_level in inventory_levels %}
+        {% if inventory_level.quantities.first.quantity > 0 %}
+          {% assign qualifies_to_be_tagged = true %}
+          {% break %}
+        {% endif %}
+      {% endfor %}
+
+      {% if qualifies_to_be_tagged %}
+        {% break %}
+      {% endif %}
+    {% endfor %}
+
+    {% if qualifies_to_be_tagged %}
+      {% unless product.tags contains product_tag_to_apply %}
+        {% action "shopify" %}
+          mutation {
+            tagsAdd(
+              id: {{ product.id | json }}
+              tags: {{ product_tag_to_apply | json }}
+            ) {
+              userErrors {
+                field
+                message
+              }
+            }
+          }
+        {% endaction %}
+      {% endunless %}
+
+    {% else %}
+      {% if product.tags contains product_tag_to_apply %}
+        {% action "shopify" %}
+          mutation {
+            tagsRemove(
+              id: {{ product.id | json }}
+              tags: {{ product_tag_to_apply | json }}
+            ) {
+              userErrors {
+                field
+                message
+              }
+            }
+          }
+        {% endaction %}
+      {% endif %}
+    {% endif %}
+  {% endfor %}
+{% endif %}
+
+```
+
+## High-Level Overview
+
+Source file containing 261 lines of code.
+
+## Detailed Analysis
+
+Detailed analysis varies by file type. See source code above for full content.
+
+## Key Components
+
+See detailed analysis above for component breakdown.
+
+## Usage and Examples
+
+Usage depends on the project context. See related files for integration examples.
+
+## Dependencies and Related Files
+
+No explicit dependencies detected.
+
+## Security and Performance Notes
+
+No obvious security concerns detected in automated scan.
+
+## Testing and Validation
+
+Testing should be performed according to project standards.

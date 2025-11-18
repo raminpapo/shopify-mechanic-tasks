@@ -1,0 +1,237 @@
+# script.liquid
+
+## File Metadata
+
+- **Path**: `docs/manage-fulfillment-status-using-order-tags/script.liquid`
+- **Type**: Liquid Template
+- **Size**: 5343 bytes (196 lines, ~519 words)
+- **Last Modified**: 2025-11-18T08:15:27.000Z
+
+## Original Source
+
+```liquid
+{% assign shipment_tags_and_status = options.shipment_tags_and_status__keyval_required %}
+{% assign attempt_to_fulfill_the_order_before_setting_shipment_status = options.attempt_to_fulfill_the_order_before_setting_shipment_status__boolean %}
+{% assign send_shipment_notifications_to_customer = options.send_shipment_notifications_to_customer__boolean %}
+
+{% capture query %}
+  query {
+    order(id: {{ order.admin_graphql_api_id | json }}) {
+      id
+      name
+      tags
+      displayFulfillmentStatus
+      fulfillments(first: 10) {
+        id
+        status
+        displayStatus
+        requiresShipping
+        location {
+          name
+        }
+      }
+      fulfillmentOrders(
+        first: 20
+        query: "status:open"
+      ) {
+        nodes {
+          id
+          assignedLocation {
+            name
+          }
+          deliveryMethod {
+            methodType
+          }
+        }
+      }
+    }
+  }
+{% endcapture %}
+
+{% assign result = query | shopify %}
+
+{% if event.preview %}
+  {% capture result_json %}
+    {
+      "data": {
+        "order": {
+          "id": "gid://shopify/Order/1234567890",
+          "name": "#SAMPLE",
+          "tags": {{ shipment_tags_and_status.first.first | json }},
+          "displayFulfillmentStatus": "FULFILLED",
+          "fulfillments": [
+            {
+              "id": "gid://shopify/Fulfillment/1234567890",
+              "status": "SUCCESS",
+              "displayStatus": null,
+              "requiresShipping": true,
+              "location": {
+                "name": "Warehouse"
+              }
+            }
+          ],
+          "fulfillmentOrders": {
+            "nodes": [
+              {
+                "id": "gid://shopify/FulfillmentOrder/1234567890",
+                "assignedLocation": {
+                  "name": "Warehouse"
+                },
+                "deliveryMethod": {
+                  "methodType": "SHIPPING"
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  {% endcapture %}
+
+  {% assign result = result_json | parse_json %}
+{% endif %}
+
+{% assign order = result.data.order %}
+{% assign fulfillment_orders = order.fulfillmentOrders.nodes %}
+
+{% for order_tag in order.tags %}
+  {% if shipment_tags_and_status[order_tag] != blank %}
+    {% assign shipment_status_to_set = shipment_tags_and_status[order_tag] %}
+    {% break %}
+  {% endif %}
+{% endfor %}
+
+{% unless shipment_status_to_set %}
+  {% log "No shipment status tags found on this order; skipping" %}
+  {% break %}
+{% endunless %}
+
+{% if attempt_to_fulfill_the_order_before_setting_shipment_status %}
+  {% if fulfillment_orders == blank %}
+    {% log "This order has no open fulfillment orders to fulfill; proceeding to check/set shipment status." %}
+
+  {% else %}
+    {% comment %}
+      Note: fulfillments cannot be created with fulfillment orders at different locations or delivery types; so separate them out
+    {% endcomment %}
+
+    {% assign fulfillment_order_ids_by_location_and_type = hash %}
+
+    {% for fulfillment_order in fulfillment_orders %}
+      {% assign location_and_type
+        = fulfillment_order.assignedLocation.name
+        | append: "|"
+        | append: fulfillment_order.deliveryMethod.methodType
+      %}
+      {% assign fulfillment_order_ids_by_location_and_type[location_and_type]
+        = fulfillment_order_ids_by_location_and_type[location_and_type]
+        | default: array
+        | push: fulfillment_order.id
+      %}
+    {% endfor %}
+
+    {% for keyval in fulfillment_order_ids_by_location_and_type %}
+      {% action "shopify" %}
+        mutation {
+          fulfillmentCreateV2(
+            fulfillment: {
+              lineItemsByFulfillmentOrder: [
+                {% for fulfillment_order_id in keyval[1] %}
+                  { fulfillmentOrderId: {{ fulfillment_order_id | json }} }
+                {% endfor %}
+              ]
+              notifyCustomer: {{ send_shipment_notifications_to_customer | json }}
+            }
+          ) {
+            fulfillment {
+              id
+              status
+            }
+            userErrors {
+              field
+              message
+            }
+          }
+        }
+      {% endaction %}
+    {% endfor %}
+
+    {% comment %}
+      -- break here so the fulfillments are complete for the next task run on order update
+    {% endcomment %}
+
+    {% unless event.preview %}
+      {% break %}
+    {% endunless %}
+  {% endif %}
+{% endif %}
+
+{% assign fulfillments
+  = order.fulfillments
+  | where: "requiresShipping"
+  | where: "status", "SUCCESS"
+%}
+
+{% if fulfillments == blank %}
+  {% log "There are no successful fulfillments that require shipping available to update on this order; skipping." %}
+  {% break %}
+{% endif %}
+
+{% log
+  shipment_status_to_set: shipment_status_to_set,
+  fulfillments: fulfillments
+%}
+
+{% for fulfillment in fulfillments %}
+  {% if fulfillment.displayStatus != shipment_status_to_set %}
+    {% action "shopify" %}
+      mutation {
+        fulfillmentEventCreate(
+          fulfillmentEvent: {
+            fulfillmentId: {{ fulfillment.id | json }}
+            status: {{ shipment_status_to_set }}
+          }
+        ) {
+          fulfillmentEvent {
+            id
+            status
+          }
+          userErrors {
+            field
+            message
+          }
+        }
+      }
+    {% endaction %}
+  {% endif %}
+{% endfor %}
+
+```
+
+## High-Level Overview
+
+Source file containing 196 lines of code.
+
+## Detailed Analysis
+
+Detailed analysis varies by file type. See source code above for full content.
+
+## Key Components
+
+See detailed analysis above for component breakdown.
+
+## Usage and Examples
+
+Usage depends on the project context. See related files for integration examples.
+
+## Dependencies and Related Files
+
+No explicit dependencies detected.
+
+## Security and Performance Notes
+
+No obvious security concerns detected in automated scan.
+
+## Testing and Validation
+
+Testing should be performed according to project standards.

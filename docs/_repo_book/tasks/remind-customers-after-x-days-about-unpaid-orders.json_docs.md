@@ -1,0 +1,79 @@
+# remind-customers-after-x-days-about-unpaid-orders.json
+
+## File Metadata
+
+- **Path**: `tasks/remind-customers-after-x-days-about-unpaid-orders.json`
+- **Type**: JSON
+- **Size**: 2428 bytes (27 lines, ~265 words)
+- **Last Modified**: 2025-11-18T08:15:27.000Z
+
+## Original Source
+
+```json
+{
+  "docs": "This task wait for a configurable number of days (or hours!) after an order placed, and – if the order is still unpaid – emails the customer, and optionally adds a tag to the order. This task only sends one email – it does not send repeating reminders.",
+  "halt_action_run_sequence_on_error": false,
+  "name": "Remind customers after x days about unpaid orders",
+  "online_store_javascript": null,
+  "options": {
+    "email_subject__required": "Don't forget! Order #{{ order.order_number }} still needs to be paid",
+    "email_body__multiline_required": "Hi there,\n\nYour payment is still required! Please get in touch at {{ shop.customer_email }} to proceed.\n\nThanks,\n{{ shop.name }}",
+    "tag_to_add_to_the_order": null,
+    "number_of_days_to_wait__number_required": 7,
+    "use_hours_instead_of_days__boolean": false
+  },
+  "order_status_javascript": null,
+  "perform_action_runs_in_sequence": false,
+  "script": "{% unless event.preview %}\n  {% assign order = order.reload %}\n{% endunless %}\n\n{% assign order_qualifies = false %}\n{% if order.financial_status == \"pending\" and order.cancelled_at == blank %}\n  {% assign order_qualifies = true %}\n{% endif %}\n\n{% if event.preview or order_qualifies %}\n  {% action \"email\" %}\n    {\n      \"to\": {{ order.email | json }},\n      \"reply_to\": {{ shop.customer_email | json }},\n      \"subject\": {{ options.email_subject__required | json }},\n      \"body\": {{ options.email_body__multiline_required | strip | newline_to_br | json }},\n      \"from_display_name\": {{ shop.name | json }}\n    }\n  {% endaction %}\n\n  {% if options.tag_to_add_to_the_order != blank %}\n    {% action \"shopify\" %}\n      mutation {\n        tagsAdd(\n          id: {% if event.preview %}\"gid://shopify/Order/1234567890\"{% else %}{{ order.admin_graphql_api_id | json }}{% endif %}\n          tags: {{ options.tag_to_add_to_the_order | json }}\n        ) {\n          userErrors {\n            field\n            message\n          }\n        }\n      }\n    {% endaction %}\n  {% endif %}\n{% endif %}",
+  "subscriptions": [
+    "shopify/orders/create+7.days"
+  ],
+  "subscriptions_template": "shopify/orders/create+{{ options.number_of_days_to_wait__number_required | default: 7 }}.{% if options.use_hours_instead_of_days__boolean %}hours{% else %}days{% endif %}",
+  "tags": [
+    "Customers",
+    "Reminder",
+    "Schedule",
+    "Unpaid"
+  ]
+}
+
+```
+
+## High-Level Overview
+
+This JSON file contains configuration data with 11 top-level keys. Name: "Remind customers after x days about unpaid orders". 
+
+## Detailed Analysis
+
+**JSON Structure:**
+
+- `docs`: string
+- `halt_action_run_sequence_on_error`: boolean
+- `name`: string
+- `online_store_javascript`: object
+- `options`: object
+- `order_status_javascript`: object
+- `perform_action_runs_in_sequence`: boolean
+- `script`: string
+- `subscriptions`: Array
+- `subscriptions_template`: string
+
+## Key Components
+
+See detailed analysis above for component breakdown.
+
+## Usage and Examples
+
+Usage depends on the project context. See related files for integration examples.
+
+## Dependencies and Related Files
+
+No explicit dependencies detected.
+
+## Security and Performance Notes
+
+No obvious security concerns detected in automated scan.
+
+## Testing and Validation
+
+Testing should be performed according to project standards.

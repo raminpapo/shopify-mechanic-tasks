@@ -1,0 +1,76 @@
+# email-your-customers-after-a-quiet-period-of-no-orders.json
+
+## File Metadata
+
+- **Path**: `tasks/email-your-customers-after-a-quiet-period-of-no-orders.json`
+- **Type**: JSON
+- **Size**: 2075 bytes (24 lines, ~255 words)
+- **Last Modified**: 2025-11-18T08:15:27.000Z
+
+## Original Source
+
+```json
+{
+  "docs": "Follow up with your customers – keep those relationships alive, and improve your returning customer rate, by emailing your customers after a few months of no order activity. By default, this task sends an email after 6 months of no order activity, and another 6 months after that.\n\nThis task sends an email after your customer takes a break from making orders for a period of time.\r\n\r\nBy default, this task will wait for 6 months of no order activity, and will then send an email. 6 months after _that_, so long as no order activity has taken place, it'll send another email. To change this schedule, click \"Show Advanced\" in the task editor, and tweak the \"Subscriptions\" section to taste. :)",
+  "halt_action_run_sequence_on_error": false,
+  "name": "Email your customers after a quiet period of no orders",
+  "online_store_javascript": null,
+  "options": {
+    "subject__required": "We've missed you!",
+    "body__multiline_required": "Hello {{ order.customer.first_name | default: \"friend\" }},\n\nIt's been a while since you placed an order. Why not see what we have in store for you?\n\nSee you soon,\n\n{{ shop.name }}"
+  },
+  "order_status_javascript": null,
+  "perform_action_runs_in_sequence": false,
+  "script": "{% assign customer = order.customer.reload %}\n\n{% if event.preview or customer.last_order_id == order.id %}\n  {\n    \"action\": {\n      \"type\": \"email\",\n      \"options\": {\n        \"to\": {{ customer.email | default: \"customer@example.com\" | json }},\n        \"reply_to\": {{ shop.customer_email | json }},\n        \"from_display_name\": {{ shop.name | json }},\n        \"subject\": {{ options.subject__required | json }},\n        \"body\": {{ options.body__multiline_required | strip | newline_to_br | json }}\n      }\n    }\n  }\n{% endif %}",
+  "subscriptions": [
+    "shopify/orders/create+6.months",
+    "shopify/orders/create+12.months"
+  ],
+  "subscriptions_template": "shopify/orders/create+6.months\nshopify/orders/create+12.months",
+  "tags": [
+    "Email",
+    "Loyalty",
+    "Retention"
+  ]
+}
+
+```
+
+## High-Level Overview
+
+This JSON file contains configuration data with 11 top-level keys. Name: "Email your customers after a quiet period of no orders". 
+
+## Detailed Analysis
+
+**JSON Structure:**
+
+- `docs`: string
+- `halt_action_run_sequence_on_error`: boolean
+- `name`: string
+- `online_store_javascript`: object
+- `options`: object
+- `order_status_javascript`: object
+- `perform_action_runs_in_sequence`: boolean
+- `script`: string
+- `subscriptions`: Array
+- `subscriptions_template`: string
+
+## Key Components
+
+See detailed analysis above for component breakdown.
+
+## Usage and Examples
+
+Usage depends on the project context. See related files for integration examples.
+
+## Dependencies and Related Files
+
+No explicit dependencies detected.
+
+## Security and Performance Notes
+
+No obvious security concerns detected in automated scan.
+
+## Testing and Validation
+
+Testing should be performed according to project standards.

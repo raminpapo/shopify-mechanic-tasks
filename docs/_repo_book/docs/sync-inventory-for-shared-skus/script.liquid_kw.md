@@ -1,0 +1,726 @@
+# Keywords: script.liquid
+
+This file contains keywords and identifiers extracted from **docs/sync-inventory-for-shared-skus/script.liquid**.
+
+## Keyword Index (A-Z)
+
+
+###  
+
+#### ` OR `
+
+- **Type**: string_literal
+- **Context**: String literal in code
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+
+### ,
+
+#### `,
+                `
+
+- **Type**: string_literal
+- **Context**: String literal in code
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+#### `,
+                  `
+
+- **Type**: string_literal
+- **Context**: String literal in code
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+
+### :
+
+#### `: {
+                    `
+
+- **Type**: string_literal
+- **Context**: String literal in code
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+
+### A
+
+#### `admin_graphql_api_id`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+#### `after`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+#### `again`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+#### `all`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+#### `AND`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+#### `and`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+#### `append`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+#### `array`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+#### `assign`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+#### `available`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+
+### B
+
+#### `blank`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+#### `break`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+#### `but`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+
+### C
+
+#### `cache_key`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+#### `capture`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+#### `check`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+#### `configuration`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+#### `configured`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+#### `cursor`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+
+### D
+
+#### `data`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+#### `default`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+
+### E
+
+#### `else`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+#### `endcapture`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+#### `endCursor`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+#### `enderror`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+#### `endfor`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+#### `endif`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+#### `Ensure`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+#### `error`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+#### `event`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+#### `every`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+#### `Expected`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+#### `expected_inventory_quantity`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+
+### F
+
+#### `first`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+#### `for`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+
+### G
+
+#### `gid`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+
+### H
+
+#### `hash`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+#### `hasNextPage`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+#### `have`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+
+### I
+
+#### `inventory`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+#### `inventoryItem`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+#### `InventoryItem`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+#### `inventoryLevel`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+
+### J
+
+#### `join`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+#### `json`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+
+### L
+
+#### `level`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+#### `liquid`
+
+- **Type**: filename
+- **Context**: Derived from filename
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+#### `location_id`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+#### `locationId`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+#### `locations`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+#### `log`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+
+### M
+
+#### `matched`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+#### `mechanic`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+#### `mechanic/user/trigger`
+
+- **Type**: string_literal
+- **Context**: String literal in code
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+#### `message`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+#### `more`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+
+### N
+
+#### `name`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+#### `names`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+#### `nil`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+#### `nodes`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+#### `not`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+
+### O
+
+#### `One`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+#### `options`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+
+### P
+
+#### `pageInfo`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+#### `pair`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+#### `parse_json`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+#### `Please`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+#### `prepend`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+#### `preview`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+#### `primary_location`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+#### `primary_location_id`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+#### `ProductVariant`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+#### `productVariants`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+#### `push`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+
+### Q
+
+#### `quantities`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+#### `quantity`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+#### `query`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+#### `query_components`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+
+### R
+
+#### `result`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+#### `result_json`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+
+### S
+
+#### `script`
+
+- **Type**: filename
+- **Context**: Derived from filename
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+#### `search_query`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+#### `sha256`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+#### `shop`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+#### `shopify`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+#### `size`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+#### `sku`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+#### `sku:`
+
+- **Type**: string_literal
+- **Context**: String literal in code
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+#### `SKUs`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+#### `skus_to_monitor`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+#### `sync`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+
+### T
+
+#### `task`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+#### `the`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+#### `this`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+#### `topic`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+#### `trigger`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+#### `try`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+
+### U
+
+#### `unmatched_skus`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+#### `user`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+
+### V
+
+#### `variant`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+#### `variants`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+#### `variants_by_sku`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+
+
+### W
+
+#### `were`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-inventory-for-shared-skus/script.liquid_docs.md)
+

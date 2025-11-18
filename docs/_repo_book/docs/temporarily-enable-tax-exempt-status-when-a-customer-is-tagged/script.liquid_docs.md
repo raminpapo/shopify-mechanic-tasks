@@ -1,0 +1,206 @@
+# script.liquid
+
+## File Metadata
+
+- **Path**: `docs/temporarily-enable-tax-exempt-status-when-a-customer-is-tagged/script.liquid`
+- **Type**: Liquid Template
+- **Size**: 4493 bytes (165 lines, ~486 words)
+- **Last Modified**: 2025-11-18T08:15:27.000Z
+
+## Original Source
+
+```liquid
+{% assign metafield_namespace = "mechanic" %}
+{% assign metafield_key = "tax-exempt-expiry-scheduled" %}
+{% assign expiry_event_topic = "user/customers/expire_tax_exempt" %}
+
+{% if event.topic contains "shopify/customers/" %}
+  {% if event.preview %}
+    {% capture customer_json %}
+      {
+        "admin_graphql_api_id": "gid://shopify/Customer/1234567890",
+        "tags": {{ options.tax_exempt_tag__required | json }},
+        "metafields": {
+          {{ metafield_namespace | json }}: {
+            {{ metafield_key | json }}: null
+          }
+        }
+      }
+    {% endcapture %}
+
+    {% assign customer = customer_json | parse_json %}
+  {% endif %}
+
+  {% assign customer_qualifies = false %}
+  {% assign customer_tags = customer.tags | split: ", " %}
+  {% if customer_tags contains options.tax_exempt_tag__required %}
+    {% if customer.metafields[metafield_namespace][metafield_key] != nil %}
+      {% log "Customer already has their metafield set - skipping" %}
+    {% else %}
+      {% assign customer_qualifies = true %}
+    {% endif %}
+  {% endif %}
+
+  {% if customer_qualifies %}
+    {% assign expiry_interval_s = 60 | times: 60 | times: 24 | times: options.days_before_removing_tax_exempt_status__number_required %}
+    {% assign expiry_time = "now" | date: "%s" | plus: expiry_interval_s | round %}
+
+    {% action "event" %}
+      {
+        "topic": {{ expiry_event_topic | json }},
+        "data": {
+          "customer_id": {{ customer.admin_graphql_api_id | json }},
+          "customer_tag": {{ options.tax_exempt_tag__required | json }}
+        },
+        "run_at": {{ expiry_time | json }}
+      }
+    {% endaction %}
+
+    {% action "shopify" %}
+      mutation {
+        customerUpdate(
+          input: {
+            id: {{ customer.admin_graphql_api_id | json }}
+            taxExempt: true
+            metafields: [
+              {
+                namespace: {{ metafield_namespace | json }}
+                key: {{ metafield_key | json }}
+                type: "number_integer"
+                value: "1"
+              }
+            ]
+          }
+        ) {
+          customer {
+            id
+            taxExempt
+            metafield(namespace: {{ metafield_namespace | json }}, key: {{ metafield_key | json }}) {
+              id
+              value
+            }
+          }
+          userErrors {
+            field
+            message
+          }
+        }
+      }
+    {% endaction %}
+  {% endif %}
+{% elsif event.topic == expiry_event_topic %}
+  {% capture customer_query %}
+    query {
+      customer(id: {{ event.data.customer_id | json }}) {
+        id
+        tags
+        metafield(namespace: {{ metafield_namespace | json }}, key: {{ metafield_key | json }}) {
+          id
+          value
+        }
+      }
+    }
+  {% endcapture %}
+
+  {% assign customer_result = customer_query | shopify %}
+
+  {% if event.preview %}
+    {% capture customer_result_json %}
+      {
+        "data": {
+          "customer": {
+            "id": "gid://shopify/Customer/1234567890",
+            "tags": [{{ options.tax_exempt_tag__required | json }}],
+            "metafield": {
+              "id": "gid://shopify/Metafield/1234567890",
+              "value": "1"
+            }
+          }
+        }
+      }
+    {% endcapture %}
+
+    {% assign customer_result = customer_result_json | parse_json %}
+  {% endif %}
+
+  {% assign customer = customer_result.data.customer %}
+
+  {% assign customer_qualifies = false %}
+  {% if customer.tags contains options.tax_exempt_tag__required and customer.metafield.value != nil %}
+    {% assign customer_qualifies = true %}
+  {% endif %}
+
+  {% if event.preview or customer_qualifies %}
+    {% action "shopify" %}
+      mutation {
+        customerUpdate(
+          input: {
+            id: {{ customer.id | json }}
+            taxExempt: false
+          }
+        ) {
+          userErrors {
+            field
+            message
+          }
+        }
+
+        tagsRemove(
+          id: {{ customer.id | json }}
+          tags: {{ options.tax_exempt_tag__required | json }}
+        ) {
+          node {
+            ... on Customer {
+              tags
+            }
+          }
+          userErrors {
+            field
+            message
+          }
+        }
+
+        metafieldDelete(
+          input: {
+            id: {{ customer_result.data.customer.metafield.id | json }}
+          }
+        ) {
+          userErrors {
+            field
+            message
+          }
+        }
+      }
+    {% endaction %}
+  {% endif %}
+{% endif %}
+
+```
+
+## High-Level Overview
+
+Source file containing 165 lines of code.
+
+## Detailed Analysis
+
+Detailed analysis varies by file type. See source code above for full content.
+
+## Key Components
+
+See detailed analysis above for component breakdown.
+
+## Usage and Examples
+
+Usage depends on the project context. See related files for integration examples.
+
+## Dependencies and Related Files
+
+No explicit dependencies detected.
+
+## Security and Performance Notes
+
+No obvious security concerns detected in automated scan.
+
+## Testing and Validation
+
+Testing should be performed according to project standards.

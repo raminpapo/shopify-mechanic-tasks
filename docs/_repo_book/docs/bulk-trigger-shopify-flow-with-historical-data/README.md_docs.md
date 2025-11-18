@@ -1,0 +1,94 @@
+# README.md
+
+## File Metadata
+
+- **Path**: `docs/bulk-trigger-shopify-flow-with-historical-data/README.md`
+- **Type**: Markdown
+- **Size**: 2650 bytes (53 lines, ~315 words)
+- **Last Modified**: 2025-11-18T08:15:27.000Z
+
+## Original Source
+
+```markdown
+# Bulk trigger Shopify Flow with historical data
+
+Tags: Integration, Shopify Flow
+
+Do you wish Shopify Flow workflows could run on historical data? Now they can! :D
+
+* View in the task library: [tasks.mechanic.dev/bulk-trigger-shopify-flow-with-historical-data](https://tasks.mechanic.dev/bulk-trigger-shopify-flow-with-historical-data)
+* Task JSON, for direct import: [task.json](../../tasks/bulk-trigger-shopify-flow-with-historical-data.json)
+* Preview task code: [script.liquid](./script.liquid)
+
+## Default options
+
+```json
+{
+  "start_date": "",
+  "end_date": "",
+  "flag_value": "mechanic-batch"
+}
+```
+
+[Learn about task options in Mechanic](https://learn.mechanic.dev/core/tasks/options)
+
+## Subscriptions
+
+```liquid
+mechanic/user/trigger
+mechanic/shopify/bulk_operation
+```
+
+[Learn about event subscriptions in Mechanic](https://learn.mechanic.dev/core/tasks/subscriptions)
+
+## Documentation
+
+Do you wish Shopify Flow workflows could run on historical data? Now they can! :D
+
+This task queries your orders, and calls Shopify Flow for each order returned. You can optionally provide a date range to limit the orders to be processed. If provided, these dates must be in this format *YYYY-MM-DD*.
+
+It includes a flag value, intended to help Flow workflows identify the Mechanic order triggers that are relevant, ignoring those that are not. The flag value _only_ has significance if there are Flow workflows looking for its value, using workflow conditions. A Flow condition for this purpose might read like, _if User string is equal to 'mechanic-import'_.
+
+This task is written to process orders, but can be modified to process products or customers. To make a change like this, open the task code, and update the bulk operation to query for the right resources. Then, update the Flow action to send `product_id` or `customer_id` as appropriate, instead of `order_id`.
+
+## Installing this task
+
+Find this task [in the library at tasks.mechanic.dev](https://tasks.mechanic.dev/bulk-trigger-shopify-flow-with-historical-data), and use the "Try this task" button. Or, import [this task's JSON export](../../tasks/bulk-trigger-shopify-flow-with-historical-data.json) – see [Importing and exporting tasks](https://learn.mechanic.dev/core/tasks/import-and-export) to learn how imports work.
+
+## Contributions
+
+Found a bug? Got an improvement to add? Start here: [../../CONTRIBUTING.md](../../CONTRIBUTING.md).
+
+## Task requests
+
+Submit your [task requests](https://mechanic.canny.io/task-requests) for consideration by the Mechanic community, and they may be chosen for development and inclusion in the [task library](https://tasks.mechanic.dev/)!
+
+```
+
+## High-Level Overview
+
+Markdown documentation: Bulk trigger Shopify Flow with historical data
+
+## Detailed Analysis
+
+Detailed analysis varies by file type. See source code above for full content.
+
+## Key Components
+
+See detailed analysis above for component breakdown.
+
+## Usage and Examples
+
+Usage depends on the project context. See related files for integration examples.
+
+## Dependencies and Related Files
+
+No explicit dependencies detected.
+
+## Security and Performance Notes
+
+No obvious security concerns detected in automated scan.
+
+## Testing and Validation
+
+Testing should be performed according to project standards.

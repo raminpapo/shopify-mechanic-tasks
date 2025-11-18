@@ -1,0 +1,191 @@
+# script.liquid
+
+## File Metadata
+
+- **Path**: `docs/auto-remove-a-product-tag-x-days-after-its-added/script.liquid`
+- **Type**: Liquid Template
+- **Size**: 4311 bytes (150 lines, ~534 words)
+- **Last Modified**: 2025-11-18T08:15:27.000Z
+
+## Original Source
+
+```liquid
+{% if event.topic == "user/task/untag_product" %}
+  {% assign product_id = event.data.product_id %}
+{% else %}
+  {% assign product_id = product.admin_graphql_api_id %}
+{% endif %}
+
+{% assign tag = options.tag_to_monitor__required %}
+{% assign untag_flag_tag = tag | append: " - will be auto-removed by Mechanic" %}
+{% assign tag_removal_interval_s = options.days_to_wait_before_untagging__number_required | times: 24 | times: 60 | times: 60 | round %}
+{% assign now_s = "now" | date: "%s" | times: 1 %}
+{% assign metafield_key = task.id | sha256 | slice: 0, 7 %}
+
+{% capture query %}
+  query {
+    product(id: {{ product_id | json }}) {
+      id
+      tags
+      metafield(
+        namespace: "mechanic"
+        key: {{ metafield_key | json }}
+      ) {
+        id
+        value
+      }
+    }
+  }
+{% endcapture %}
+
+{% assign result = query | shopify %}
+
+{% if event.preview %}
+  {% capture result_json %}
+    {
+      "data": {
+        "product": {
+          "id": "gid://shopify/Product/1234567890",
+          "tags": [{{ tag | json }}],
+          "metafield": null
+        }
+      }
+    }
+  {% endcapture %}
+
+  {% assign result = result_json | parse_json %}
+{% endif %}
+
+{% assign product = result.data.product %}
+
+{% if product.tags contains tag %}
+  {% assign time_to_remove_s = product.metafield.value | times: 1 %}
+
+  {% if product.metafield == nil or time_to_remove_s == 0 %}
+    {% action "shopify" %}
+      mutation {
+        tagsAdd(
+          id: {{ product.id | json }}
+          tags: {{ untag_flag_tag | json }}
+        ) {
+          node {
+            ... on Product {
+              tags
+            }
+          }
+          userErrors {
+            field
+            message
+          }
+        }
+
+        productUpdate(
+          input: {
+            id: {{ product.id | json }}
+            metafields: [
+              {
+                namespace: "mechanic"
+                key: {{ metafield_key | json }}
+                value: {{ now_s | plus: tag_removal_interval_s | append: "" | json }}
+                type: "number_integer"
+              }
+            ]
+          }
+        ) {
+          product {
+            metafield(
+              namespace: "mechanic"
+              key: {{ metafield_key | json }}
+            ) {
+              id
+            }
+          }
+          userErrors {
+            field
+            message
+          }
+        }
+      }
+    {% endaction %}
+
+    {% action "event" %}
+      {
+        "topic": "user/task/untag_product",
+        "data": {
+          "product_id": {{ product.id | json }}
+        },
+        "run_at": {{ now_s | plus: tag_removal_interval_s | json }},
+        "task_id": {{ task.id | json }}
+      }
+    {% endaction %}
+  {% elsif product.tags contains untag_flag_tag %}
+    {% if now_s < time_to_remove_s %}
+      {% log message: "This product is scheduled to be untagged, but it's not time yet. Skipping.", tag: tag, untag_flag_tag: untag_flag_tag, now_s: now_s, time_to_remove_s: time_to_remove_s %}
+    {% else %}
+      {% log message: "This product is scheduled to be untagged, and that time is now.", tag: tag, untag_flag_tag: untag_flag_tag, now_s: now_s, time_to_remove_s: time_to_remove_s %}
+      {% action "shopify" %}
+        mutation {
+          tagsRemove(
+            id: {{ product.id | json }}
+            tags: [{{ tag | json }}, {{ untag_flag_tag | json }}]
+          ) {
+            node {
+              ... on Product {
+                tags
+              }
+            }
+            userErrors {
+              field
+              message
+            }
+          }
+
+          metafieldDelete(
+            input: {
+              id: {{ product.metafield.id | json }}
+            }
+          ) {
+            userErrors {
+              field
+              message
+            }
+          }
+        }
+      {% endaction %}
+    {% endif %}
+  {% else %}
+    {% log message: "This product has a tag removal time recorded, but the 'untag flag tag' has been removed. Skipping.", tag: tag, untag_flag_tag: untag_flag_tag, now_s: now_s, time_to_remove_s: time_to_remove_s %}
+  {% endif %}
+{% elsif event.topic == "user/task/untag_product" %}
+  {% log message: "The tag auto-removal event has arrived, but the product has already been untagged by someone/something else. Skipping.", tag: tag, product_tags: product.tags %}
+{% endif %}
+
+```
+
+## High-Level Overview
+
+Source file containing 150 lines of code.
+
+## Detailed Analysis
+
+Detailed analysis varies by file type. See source code above for full content.
+
+## Key Components
+
+See detailed analysis above for component breakdown.
+
+## Usage and Examples
+
+Usage depends on the project context. See related files for integration examples.
+
+## Dependencies and Related Files
+
+No explicit dependencies detected.
+
+## Security and Performance Notes
+
+No obvious security concerns detected in automated scan.
+
+## Testing and Validation
+
+Testing should be performed according to project standards.

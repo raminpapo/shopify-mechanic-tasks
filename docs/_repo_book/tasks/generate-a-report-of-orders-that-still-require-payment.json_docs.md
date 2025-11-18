@@ -1,0 +1,80 @@
+# generate-a-report-of-orders-that-still-require-payment.json
+
+## File Metadata
+
+- **Path**: `tasks/generate-a-report-of-orders-that-still-require-payment.json`
+- **Type**: JSON
+- **Size**: 2950 bytes (28 lines, ~341 words)
+- **Last Modified**: 2025-11-18T08:15:27.000Z
+
+## Original Source
+
+```json
+{
+  "docs": "This task generates a CSV spreadsheet, listing orders that are unpaid, partially paid, or pending payment. The resulting report is emailed to the recipient of your choice. Optionally, choose to have this report  generated hourly, or daily.",
+  "halt_action_run_sequence_on_error": false,
+  "name": "Generate a report of orders that still require payment",
+  "online_store_javascript": null,
+  "options": {
+    "include_closed_orders__boolean": true,
+    "recipient_email_address__email_required": null,
+    "email_subject__required": "Orders that require payment: {{ \"now\" | date: \"%F\" }}",
+    "email_body__required_multiline": "Hello,\n\nPlease find the attached report. Thanks!\n\n-Mechanic, for {{ shop.name }}",
+    "csv_attachment_filename__required": "orders-that-require-payment-{{ \"now\" | date: \"%Y%m%d\" }}.csv",
+    "run_hourly__boolean": null,
+    "run_daily__boolean": null
+  },
+  "order_status_javascript": null,
+  "perform_action_runs_in_sequence": false,
+  "script": "{% assign orders = shop.orders %}\n\n{% if options.include_closed_orders__boolean %}\n  {% assign orders = orders.any %}\n{% endif %}\n\n{% assign orders_to_report = orders.unpaid | concat: orders.partially_paid | concat: orders.pending %}\n\n{% if orders_to_report == empty and event.preview != true %}\n  {% log \"Zero orders found - skipping email. :)\" %}\n{% else %}\n  {% assign rows = array %}\n  {% assign header = array %}\n  {% assign header[0] = \"Order number\" %}\n  {% assign header[1] = \"Date\" %}\n  {% assign header[2] = \"Customer name\" %}\n  {% assign header[3] = \"Order total\" %}\n  {% assign rows[0] = header %}\n\n  {% for order in orders_to_report %}\n    {% assign row = array %}\n    {% assign row[0] = order.name %}\n    {% assign row[1] = order.processed_at | date: \"%F\" %}\n    {% assign row[2] = order.customer.first_name | append: \" \" | append: order.customer.last_name | strip %}\n    {% assign row[3] = order.total_price | money_with_currency %}\n    {% assign rows[rows.size] = row %}\n  {% endfor %}\n\n  {% action \"email\" %}\n    {\n      \"to\": {{ options.recipient_email_address__email_required | json }},\n      \"subject\": {{ options.email_subject__required | json }},\n      \"body\": {{ options.email_body__required_multiline | strip | newline_to_br | json }},\n      \"reply_to\": {{ shop.customer_email | json }},\n      \"from_display_name\": {{ shop.name | json }},\n      \"attachments\": {\n        {{ options.csv_attachment_filename__required | replace: \".csv\", \"\" | append: \".csv\" | json }}: {{ rows | csv | json }}\n      }\n    }\n  {% endaction %}\n{% endif %}",
+  "subscriptions": [
+    "mechanic/user/trigger"
+  ],
+  "subscriptions_template": "mechanic/user/trigger\n\n{% if options.run_hourly__boolean %}\n  mechanic/scheduler/hourly\n{% elsif options.run_daily__boolean %}\n  mechanic/scheduler/daily\n{% endif %}",
+  "tags": [
+    "CSV",
+    "Report",
+    "Unpaid"
+  ]
+}
+
+```
+
+## High-Level Overview
+
+This JSON file contains configuration data with 11 top-level keys. Name: "Generate a report of orders that still require payment". 
+
+## Detailed Analysis
+
+**JSON Structure:**
+
+- `docs`: string
+- `halt_action_run_sequence_on_error`: boolean
+- `name`: string
+- `online_store_javascript`: object
+- `options`: object
+- `order_status_javascript`: object
+- `perform_action_runs_in_sequence`: boolean
+- `script`: string
+- `subscriptions`: Array
+- `subscriptions_template`: string
+
+## Key Components
+
+See detailed analysis above for component breakdown.
+
+## Usage and Examples
+
+Usage depends on the project context. See related files for integration examples.
+
+## Dependencies and Related Files
+
+No explicit dependencies detected.
+
+## Security and Performance Notes
+
+No obvious security concerns detected in automated scan.
+
+## Testing and Validation
+
+Testing should be performed according to project standards.

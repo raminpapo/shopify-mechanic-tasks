@@ -1,0 +1,421 @@
+# Keywords: script.liquid
+
+This file contains keywords and identifiers extracted from **docs/sync-an-inverse-product-tag/script.liquid**.
+
+## Keyword Index (A-Z)
+
+
+###  
+
+#### ` %}
+    {% assign product[`
+
+- **Type**: string_literal
+- **Context**: String literal in code
+- **Link**: [View in documentation](docs/sync-an-inverse-product-tag/script.liquid_docs.md)
+
+
+### ]
+
+#### `] = `
+
+- **Type**: string_literal
+- **Context**: String literal in code
+- **Link**: [View in documentation](docs/sync-an-inverse-product-tag/script.liquid_docs.md)
+
+
+### A
+
+#### `action`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-an-inverse-product-tag/script.liquid_docs.md)
+
+#### `Add`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-an-inverse-product-tag/script.liquid_docs.md)
+
+#### `add_tag`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-an-inverse-product-tag/script.liquid_docs.md)
+
+#### `admin_graphql_api_id`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-an-inverse-product-tag/script.liquid_docs.md)
+
+#### `array`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-an-inverse-product-tag/script.liquid_docs.md)
+
+#### `assign`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-an-inverse-product-tag/script.liquid_docs.md)
+
+
+### B
+
+#### `bulk_operation`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-an-inverse-product-tag/script.liquid_docs.md)
+
+#### `bulk_operation_query`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-an-inverse-product-tag/script.liquid_docs.md)
+
+#### `bulkOperation`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-an-inverse-product-tag/script.liquid_docs.md)
+
+#### `bulkOperationRunQuery`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-an-inverse-product-tag/script.liquid_docs.md)
+
+
+### C
+
+#### `capture`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-an-inverse-product-tag/script.liquid_docs.md)
+
+#### `contains`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-an-inverse-product-tag/script.liquid_docs.md)
+
+
+### E
+
+#### `edges`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-an-inverse-product-tag/script.liquid_docs.md)
+
+#### `else`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-an-inverse-product-tag/script.liquid_docs.md)
+
+#### `elsif`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-an-inverse-product-tag/script.liquid_docs.md)
+
+#### `endaction`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-an-inverse-product-tag/script.liquid_docs.md)
+
+#### `endcapture`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-an-inverse-product-tag/script.liquid_docs.md)
+
+#### `endfor`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-an-inverse-product-tag/script.liquid_docs.md)
+
+#### `endif`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-an-inverse-product-tag/script.liquid_docs.md)
+
+#### `endunless`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-an-inverse-product-tag/script.liquid_docs.md)
+
+#### `event`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-an-inverse-product-tag/script.liquid_docs.md)
+
+
+### F
+
+#### `false`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-an-inverse-product-tag/script.liquid_docs.md)
+
+#### `field`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-an-inverse-product-tag/script.liquid_docs.md)
+
+#### `for`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-an-inverse-product-tag/script.liquid_docs.md)
+
+
+### G
+
+#### `gid`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-an-inverse-product-tag/script.liquid_docs.md)
+
+
+### H
+
+#### `hash`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-an-inverse-product-tag/script.liquid_docs.md)
+
+
+### J
+
+#### `json`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-an-inverse-product-tag/script.liquid_docs.md)
+
+
+### L
+
+#### `liquid`
+
+- **Type**: filename
+- **Context**: Derived from filename
+- **Link**: [View in documentation](docs/sync-an-inverse-product-tag/script.liquid_docs.md)
+
+
+### M
+
+#### `mechanic`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-an-inverse-product-tag/script.liquid_docs.md)
+
+#### `mechanic/user/trigger`
+
+- **Type**: string_literal
+- **Context**: String literal in code
+- **Link**: [View in documentation](docs/sync-an-inverse-product-tag/script.liquid_docs.md)
+
+#### `message`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-an-inverse-product-tag/script.liquid_docs.md)
+
+#### `mutation`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-an-inverse-product-tag/script.liquid_docs.md)
+
+
+### N
+
+#### `node`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-an-inverse-product-tag/script.liquid_docs.md)
+
+
+### O
+
+#### `objects`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-an-inverse-product-tag/script.liquid_docs.md)
+
+#### `objects_jsonl`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-an-inverse-product-tag/script.liquid_docs.md)
+
+#### `options`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-an-inverse-product-tag/script.liquid_docs.md)
+
+
+### P
+
+#### `parse_jsonl`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-an-inverse-product-tag/script.liquid_docs.md)
+
+#### `preview`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-an-inverse-product-tag/script.liquid_docs.md)
+
+#### `product`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-an-inverse-product-tag/script.liquid_docs.md)
+
+#### `Product`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-an-inverse-product-tag/script.liquid_docs.md)
+
+#### `product_node`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-an-inverse-product-tag/script.liquid_docs.md)
+
+#### `products`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-an-inverse-product-tag/script.liquid_docs.md)
+
+
+### Q
+
+#### `query`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-an-inverse-product-tag/script.liquid_docs.md)
+
+
+### R
+
+#### `Remove`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-an-inverse-product-tag/script.liquid_docs.md)
+
+#### `remove_tag`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-an-inverse-product-tag/script.liquid_docs.md)
+
+
+### S
+
+#### `script`
+
+- **Type**: filename
+- **Context**: Derived from filename
+- **Link**: [View in documentation](docs/sync-an-inverse-product-tag/script.liquid_docs.md)
+
+#### `shopify`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-an-inverse-product-tag/script.liquid_docs.md)
+
+#### `shopify/products/`
+
+- **Type**: string_literal
+- **Context**: String literal in code
+- **Link**: [View in documentation](docs/sync-an-inverse-product-tag/script.liquid_docs.md)
+
+#### `split`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-an-inverse-product-tag/script.liquid_docs.md)
+
+#### `status`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-an-inverse-product-tag/script.liquid_docs.md)
+
+
+### T
+
+#### `tags`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-an-inverse-product-tag/script.liquid_docs.md)
+
+#### `topic`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-an-inverse-product-tag/script.liquid_docs.md)
+
+#### `trigger`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-an-inverse-product-tag/script.liquid_docs.md)
+
+#### `true`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-an-inverse-product-tag/script.liquid_docs.md)
+
+
+### U
+
+#### `unless`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-an-inverse-product-tag/script.liquid_docs.md)
+
+#### `user`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-an-inverse-product-tag/script.liquid_docs.md)
+
+#### `userErrors`
+
+- **Type**: identifier
+- **Context**: Code identifier
+- **Link**: [View in documentation](docs/sync-an-inverse-product-tag/script.liquid_docs.md)
+

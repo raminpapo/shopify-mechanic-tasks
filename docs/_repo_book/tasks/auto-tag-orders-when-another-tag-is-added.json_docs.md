@@ -1,0 +1,76 @@
+# auto-tag-orders-when-another-tag-is-added.json
+
+## File Metadata
+
+- **Path**: `tasks/auto-tag-orders-when-another-tag-is-added.json`
+- **Type**: JSON
+- **Size**: 3259 bytes (24 lines, ~377 words)
+- **Last Modified**: 2025-11-18T08:15:27.000Z
+
+## Original Source
+
+```json
+{
+  "docs": "Does exactly as it says. :)\n\nConfigure this task with order tags to watch for on the left, and associated tags to add on the right. (Feel free to use a comma-delimited list on the right side, too.) This task will run whenever an order is created or updated, tagging as configured.",
+  "halt_action_run_sequence_on_error": false,
+  "name": "Auto-tag orders when another tag is added",
+  "online_store_javascript": null,
+  "options": {
+    "tags_to_watch_for_and_tags_to_add__keyval_required": null,
+    "remove_tag_to_add_when_the_corresponding_tag_to_watch_for_is_removed__boolean": null
+  },
+  "order_status_javascript": null,
+  "perform_action_runs_in_sequence": false,
+  "script": "{% if event.preview %}\n  {% assign order = hash %}\n  {% assign order[\"admin_graphql_api_id\"] = \"gid://shopify/Order/1234567890\" %}\n  {% assign order[\"tags\"] = options.tags_to_watch_for_and_tags_to_add__keyval_required.first.first %}\n{% endif %}\n\n{% assign existing_tags = order.tags | split: \", \" %}\n{% assign deserved_tags = array %}\n\n{% assign tags_to_add = array %}\n{% assign tags_to_remove = array %}\n\n{% for keyval in options.tags_to_watch_for_and_tags_to_add__keyval_required %}\n  {% assign tag_to_watch_for = keyval[0] %}\n  {% unless existing_tags contains tag_to_watch_for %}\n    {% continue %}\n  {% endunless %}\n\n  {% assign tags = keyval[1] | replace: \", \", \",\" | split: \",\" %}\n  {% assign deserved_tags = deserved_tags | concat: tags %}\n\n  {% for tag in tags %}\n    {% unless existing_tags contains tag %}\n      {% assign tags_to_add[tags_to_add.size] = tag %}\n    {% endunless %}\n  {% endfor %}\n{% endfor %}\n\n{% if options.remove_tag_to_add_when_the_corresponding_tag_to_watch_for_is_removed__boolean %}\n  {% for keyval in options.tags_to_watch_for_and_tags_to_add__keyval_required %}\n    {% assign tag_to_watch_for = keyval[0] %}\n    {% if existing_tags contains tag_to_watch_for %}\n      {% continue %}\n    {% endif %}\n\n    {% assign tags = keyval[1] | replace: \", \", \",\" | split: \",\" %}\n\n    {% for tag in tags %}\n      {% unless existing_tags contains tag %}\n        {% continue %}\n      {% endunless %}\n\n      {% if deserved_tags contains tag %}\n        {% continue %}\n      {% endif %}\n\n      {% assign tags_to_remove[tags_to_remove.size] = tag %}\n    {% endfor %}\n  {% endfor %}\n{% endif %}\n\n{% if tags_to_add != empty or tags_to_remove != empty %}\n  {% action \"shopify\" %}\n    mutation {\n      {% if tags_to_add != empty %}\n        tagsAdd(\n          id: {{ order.admin_graphql_api_id | json }}\n          tags: {{ tags_to_add | json }}\n        ) {\n          userErrors {\n            field\n            message\n          }\n        }\n      {% endif %}\n\n      {% if tags_to_remove != empty %}\n        tagsRemove(\n          id: {{ order.admin_graphql_api_id | json }}\n          tags: {{ tags_to_remove | json }}\n        ) {\n          userErrors {\n            field\n            message\n          }\n        }\n      {% endif %}\n    }\n  {% endaction %}\n{% endif %}",
+  "subscriptions": [
+    "shopify/orders/updated"
+  ],
+  "subscriptions_template": "shopify/orders/updated",
+  "tags": [
+    "Auto-Tag",
+    "Orders",
+    "Tag",
+    "Watch"
+  ]
+}
+
+```
+
+## High-Level Overview
+
+This JSON file contains configuration data with 11 top-level keys. Name: "Auto-tag orders when another tag is added". 
+
+## Detailed Analysis
+
+**JSON Structure:**
+
+- `docs`: string
+- `halt_action_run_sequence_on_error`: boolean
+- `name`: string
+- `online_store_javascript`: object
+- `options`: object
+- `order_status_javascript`: object
+- `perform_action_runs_in_sequence`: boolean
+- `script`: string
+- `subscriptions`: Array
+- `subscriptions_template`: string
+
+## Key Components
+
+See detailed analysis above for component breakdown.
+
+## Usage and Examples
+
+Usage depends on the project context. See related files for integration examples.
+
+## Dependencies and Related Files
+
+No explicit dependencies detected.
+
+## Security and Performance Notes
+
+No obvious security concerns detected in automated scan.
+
+## Testing and Validation
+
+Testing should be performed according to project standards.

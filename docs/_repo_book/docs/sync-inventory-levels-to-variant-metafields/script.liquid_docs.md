@@ -1,0 +1,252 @@
+# script.liquid
+
+## File Metadata
+
+- **Path**: `docs/sync-inventory-levels-to-variant-metafields/script.liquid`
+- **Type**: Liquid Template
+- **Size**: 5660 bytes (211 lines, ~513 words)
+- **Last Modified**: 2025-11-18T08:15:27.000Z
+
+## Original Source
+
+```liquid
+{% assign metafield_namespace = options.metafield_namespace__required | strip %}
+{% assign location_ids_and_metafield_keys = options.location_ids_and_metafield_keys__keyval_required %}
+
+{% if event.topic contains "shopify/inventory_levels/" %}
+  {% if event.preview %}
+    {% capture inventory_level_json %}
+      {
+        "location_id": {{ location_ids_and_metafield_keys.first.first }},
+        "admin_graphql_api_id": "gid://shopify/InventoryLevel/1234567890?inventory_item_id=1234567890"
+      }
+    {% endcapture %}
+
+    {% assign inventory_level = inventory_level_json | parse_json %}
+  {% endif %}
+
+  {% assign inventory_level_string = inventory_level.location_id | append: "" %}
+  {% assign metafield_key = location_ids_and_metafield_keys[inventory_level_string] %}
+
+  {% if metafield_key != blank %}
+    {% capture query %}
+      query {
+        inventoryLevel(id: {{ inventory_level.admin_graphql_api_id | json }}) {
+          id
+          quantities(names: "available") {
+            name
+            quantity
+          }
+          item {
+            variant {
+              id
+            }
+          }
+        }
+      }
+    {% endcapture %}
+
+    {% assign result = query | shopify %}
+
+    {% if event.preview %}
+      {% capture result_json %}
+        {
+          "data": {
+            "inventoryLevel": {
+              "quantities": [
+                {
+                  "name": "available",
+                  "quantity": 20
+                }
+              ],
+              "item": {
+                "variant": {
+                  "id": "gid://shopify/ProductVariant/1234567890"
+                }
+              }
+            }
+          }
+        }
+      {% endcapture %}
+
+      {% assign result = result_json | parse_json %}
+    {% endif %}
+
+    {% action "shopify" %}
+      mutation {
+        metafieldsSet(
+          metafields: [
+            {
+              ownerId: {{ result.data.inventoryLevel.item.variant.id | json }}
+              namespace: {{ metafield_namespace | json }}
+              key: {{ metafield_key | json }}
+              type: "number_integer"
+              value: {{ result.data.inventoryLevel.quantities.first.quantity | append: "" | json }}
+            }
+          ]
+        ) {
+          metafields {
+            id
+            namespace
+            key
+            type
+            value
+            owner {
+              ... on ProductVariant {
+                id
+              }
+            }
+          }
+          userErrors {
+            code
+            field
+            message
+          }
+        }
+      }
+    {% endaction %}
+  {% endif %}
+
+{% elsif event.topic == "mechanic/user/trigger" %}
+  {% capture bulk_operation_query %}
+    query {
+      productVariants {
+        edges {
+          node {
+            id
+            inventoryItem {
+              id
+              inventoryLevels {
+                edges {
+                  node {
+                    __typename
+                    id
+                    quantities(names: "available") {
+                      name
+                      quantity
+                    }
+                    location {
+                      legacyResourceId
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  {% endcapture %}
+
+  {% action "shopify" %}
+    mutation {
+      bulkOperationRunQuery(
+        query: {{ bulk_operation_query | json }}
+      ) {
+        bulkOperation {
+          id
+          status
+        }
+        userErrors {
+          field
+          message
+        }
+      }
+    }
+  {% endaction %}
+
+{% elsif event.topic == "mechanic/shopify/bulk_operation" %}
+  {% if event.preview %}
+    {% capture jsonl_string %}
+      {"id":"gid:\/\/shopify\/ProductVariant\/1234567890"}
+      {"__typename":"InventoryLevel","quantities":[{"name":"available","quantity":20}],"location":{"legacyResourceId":{{ location_ids_and_metafield_keys.first.first | json }}},"__parentId":"gid:\/\/shopify\/ProductVariant\/1234567890"}
+    {% endcapture %}
+
+    {% assign bulkOperation = hash %}
+    {% assign bulkOperation["objects"] = jsonl_string | parse_jsonl %}
+  {% endif %}
+
+  {% assign inventory_levels = bulkOperation.objects | where: "__typename", "InventoryLevel" %}
+
+  {% assign metafields = array %}
+
+  {% for inventory_level in inventory_levels %}
+    {% assign metafield_key = location_ids_and_metafield_keys[inventory_level.location.legacyResourceId] %}
+
+    {% if metafield_key != blank and inventory_level.quantities.first.quantity != blank %}
+      {% capture metafield %}
+        {
+          ownerId: {{ inventory_level.__parentId | json }}
+          namespace: {{ metafield_namespace | json }}
+          key: {{ metafield_key | json }}
+          type: "number_integer"
+          value: {{ inventory_level.quantities.first.quantity | append: "" | json }}
+        }
+      {% endcapture %}
+
+      {% assign metafields = metafields | push: metafield %}
+    {% endif %}
+  {% endfor %}
+
+  {% assign groups_of_metafields = metafields | in_groups_of: 25, fill_with: false %}
+
+  {% for group_of_metafields in groups_of_metafields %}
+    {% action "shopify" %}
+      mutation {
+        metafieldsSet(
+          metafields: [
+            {{ group_of_metafields | join: newline }}
+          ]
+        ) {
+          metafields {
+            id
+            namespace
+            key
+            type
+            value
+            owner {
+              ... on ProductVariant {
+                id
+              }
+            }
+          }
+          userErrors {
+            code
+            field
+            message
+          }
+        }
+      }
+    {% endaction %}
+  {% endfor %}
+{% endif %}
+
+```
+
+## High-Level Overview
+
+Source file containing 211 lines of code.
+
+## Detailed Analysis
+
+Detailed analysis varies by file type. See source code above for full content.
+
+## Key Components
+
+See detailed analysis above for component breakdown.
+
+## Usage and Examples
+
+Usage depends on the project context. See related files for integration examples.
+
+## Dependencies and Related Files
+
+No explicit dependencies detected.
+
+## Security and Performance Notes
+
+No obvious security concerns detected in automated scan.
+
+## Testing and Validation
+
+Testing should be performed according to project standards.

@@ -1,0 +1,79 @@
+# demonstration-order-editing.json
+
+## File Metadata
+
+- **Path**: `tasks/demonstration-order-editing.json`
+- **Type**: JSON
+- **Size**: 3774 bytes (27 lines, ~369 words)
+- **Last Modified**: 2025-11-18T08:15:27.000Z
+
+## Original Source
+
+```json
+{
+  "docs": "This task demonstrates Shopify's ability to edit orders through the admin API. It's intended to be a starting place for developing more specific functionality. Out of the box, this task automatically adds a product to orders that (optionally) meet an order minimum.\n\nConfigure this task using a variant ID. (To learn how to find this, see [How do I find an ID for a product, collection, order, or something else?](https://docs.usemechanic.com/article/360-how-do-i-find-an-id-for-a-product-collection-order-or-something-else).)",
+  "halt_action_run_sequence_on_error": false,
+  "name": "Demonstration: Order editing",
+  "online_store_javascript": null,
+  "options": {
+    "minimum_order_total__number": null,
+    "variant_id_to_add__number_required": null,
+    "quantity_to_add__number_required": null,
+    "notify_customer__boolean": null,
+    "staff_note__required": null
+  },
+  "order_status_javascript": null,
+  "perform_action_runs_in_sequence": false,
+  "script": "{% if event.preview %}\n  {% assign order = hash %}\n  {% assign order[\"admin_graphql_api_id\"] = \"gid://shopify/Order/1234567890\" %}\n  {% assign order[\"total_price\"] = options.minimum_order_total__number | plus: 1 | append: \"\" %}\n{% endif %}\n\n{% if event.topic == \"shopify/orders/create\" %}\n  {% if options.minimum_order_total__number != blank %}\n    {% assign total_price = order.total_price | times: 1 %}\n    {% if total_price >= options.minimum_order_total__number %}\n      {% assign order_qualifies = true %}\n    {% else %}\n      {% log message: \"The order did not meet the order total minimum\", minimum_order_total: options.minimum_order_total__number, actual_order_total: total_price %}\n    {% endif %}\n  {% else %}\n    {% assign order_qualifies = true %}\n  {% endif %}\n\n  {% if order_qualifies %}\n    {% action \"shopify\" %}\n      mutation {\n       orderEditBegin(id: {{ order.admin_graphql_api_id | json }}) {\n          calculatedOrder{\n            id\n          }\n        }\n      }\n    {% endaction %}\n  {% endif %}\n{% elsif event.topic == \"mechanic/actions/perform\" %}\n  {% assign data = action.run.result.data %}\n\n  {% if data.orderEditBegin %}\n    {% assign calculated_order_id = data.orderEditBegin.calculatedOrder.id %}\n\n    {% action \"shopify\" %}\n      mutation {\n        orderEditAddVariant(\n          id: {{ calculated_order_id | json }}\n          variantId: \"gid://shopify/ProductVariant/{{ options.variant_id_to_add__number_required | round | json }}\"\n          quantity: {{ options.quantity_to_add__number_required | round | json }}\n        ){\n          calculatedOrder {\n            id\n            addedLineItems(first: 1) {\n              edges {\n                node {\n                  id\n                }\n              }\n            }\n          }\n          userErrors {\n            field\n            message\n          }\n        }\n      }\n    {% endaction %}\n  {% elsif data.orderEditAddVariant %}\n    {% assign calculated_order_id = data.orderEditAddVariant.calculatedOrder.id %}\n\n    {% action \"shopify\" %}\n      mutation {\n        orderEditCommit(\n          id: {{ calculated_order_id | json }}\n          notifyCustomer: {{ options.notify_customer__boolean | json }}\n          staffNote: {{ options.staff_note__required | json }}\n        ) {\n          order {\n            id\n          }\n          userErrors {\n            field\n            message\n          }\n        }\n      }\n    {% endaction %}\n  {% endif %}\n{% endif %}",
+  "subscriptions": [
+    "shopify/orders/create",
+    "mechanic/actions/perform"
+  ],
+  "subscriptions_template": "shopify/orders/create\nmechanic/actions/perform",
+  "tags": [
+    "Demonstration",
+    "Order Editing",
+    "Orders"
+  ]
+}
+
+```
+
+## High-Level Overview
+
+This JSON file contains configuration data with 11 top-level keys. Name: "Demonstration: Order editing". 
+
+## Detailed Analysis
+
+**JSON Structure:**
+
+- `docs`: string
+- `halt_action_run_sequence_on_error`: boolean
+- `name`: string
+- `online_store_javascript`: object
+- `options`: object
+- `order_status_javascript`: object
+- `perform_action_runs_in_sequence`: boolean
+- `script`: string
+- `subscriptions`: Array
+- `subscriptions_template`: string
+
+## Key Components
+
+See detailed analysis above for component breakdown.
+
+## Usage and Examples
+
+Usage depends on the project context. See related files for integration examples.
+
+## Dependencies and Related Files
+
+No explicit dependencies detected.
+
+## Security and Performance Notes
+
+No obvious security concerns detected in automated scan.
+
+## Testing and Validation
+
+Testing should be performed according to project standards.

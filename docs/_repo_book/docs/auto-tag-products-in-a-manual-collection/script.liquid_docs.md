@@ -1,0 +1,158 @@
+# script.liquid
+
+## File Metadata
+
+- **Path**: `docs/auto-tag-products-in-a-manual-collection/script.liquid`
+- **Type**: Liquid Template
+- **Size**: 3211 bytes (117 lines, ~344 words)
+- **Last Modified**: 2025-11-18T08:15:27.000Z
+
+## Original Source
+
+```liquid
+{% assign collection_tag = options.collection_tag__required %}
+
+{% assign collection_qualifies = false %}
+
+{% if event.topic contains "shopify/collections/" and collection.id == options.collection_id__number_required %}
+  {% assign collection_qualifies = true %}
+
+{% elsif event.topic == "mechanic/user/trigger" %}
+  {% assign collection_qualifies = true %}
+  {% assign collection = shop.collections[options.collection_id__number_required] %}
+{% endif %}
+
+{% if collection_qualifies or event.preview %}
+  {% assign collection_product_ids = collection.products | map: "admin_graphql_api_id" %}
+
+  {% assign cursor = nil %}
+  {% assign tagged_product_ids = array %}
+
+  {% for n in (0..100) %}
+    {% capture query %}
+      query {
+        products(
+          first: 250
+          after: {{ cursor | json }}
+          query: {{ collection_tag | json | prepend: "tag:" | json }}
+        ) {
+          pageInfo {
+            hasNextPage
+          }
+          edges {
+            cursor
+            node {
+              id
+            }
+          }
+        }
+      }
+    {% endcapture %}
+
+    {% assign result = query | shopify %}
+
+    {% if event.preview %}
+      {% assign collection_product_ids = array %}
+      {% assign collection_product_ids[0] = "gid://shopify/Product/1234567890" %}
+      {% assign collection_product_ids[1] = "gid://shopify/Product/2345678901" %}
+
+      {% capture result_json %}
+        {
+          "data": {
+            "products": {
+              "edges": [
+                {
+                  "node": {
+                    "id": "gid://shopify/Product/1234567890"
+                  }
+                },
+                {
+                  "node": {
+                    "id": "gid://shopify/Product/9876543210"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      {% endcapture %}
+
+      {% assign result = result_json | parse_json %}
+    {% endif %}
+
+    {% assign products_result = result.data.products.edges | map: "node" | map: "id" %}
+    {% assign tagged_product_ids = tagged_product_ids | concat: products_result %}
+
+    {% if result.data.products.pageInfo.hasNextPage %}
+      {% assign cursor = result.data.products.edges.last.cursor %}
+    {% else %}
+      {% break %}
+    {% endif %}
+  {% endfor %}
+
+  {% for collection_product_id in collection_product_ids %}
+    {% unless tagged_product_ids contains collection_product_id %}
+      {% action "shopify" %}
+        mutation {
+          tagsAdd(
+            id: {{ collection_product_id | json }}
+            tags: {{ collection_tag | json }}
+          ) {
+            userErrors {
+              field
+              message
+            }
+          }
+        }
+      {% endaction %}
+    {% endunless %}
+  {% endfor %}
+
+  {% for tagged_product_id in tagged_product_ids %}
+    {% unless collection_product_ids contains tagged_product_id %}
+      {% action "shopify" %}
+        mutation {
+          tagsRemove(
+            id: {{ tagged_product_id | json }}
+            tags: {{ collection_tag | json }}
+          ) {
+            userErrors {
+              field
+              message
+            }
+          }
+        }
+      {% endaction %}
+    {% endunless %}
+  {% endfor %}
+{% endif %}
+
+```
+
+## High-Level Overview
+
+Source file containing 117 lines of code.
+
+## Detailed Analysis
+
+Detailed analysis varies by file type. See source code above for full content.
+
+## Key Components
+
+See detailed analysis above for component breakdown.
+
+## Usage and Examples
+
+Usage depends on the project context. See related files for integration examples.
+
+## Dependencies and Related Files
+
+No explicit dependencies detected.
+
+## Security and Performance Notes
+
+No obvious security concerns detected in automated scan.
+
+## Testing and Validation
+
+Testing should be performed according to project standards.

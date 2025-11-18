@@ -1,0 +1,186 @@
+# script.liquid
+
+## File Metadata
+
+- **Path**: `docs/auto-tag-new-products-by-age/script.liquid`
+- **Type**: Liquid Template
+- **Size**: 5080 bytes (145 lines, ~559 words)
+- **Last Modified**: 2025-11-18T08:15:27.000Z
+
+## Original Source
+
+```liquid
+{% comment %}
+  Preferred option order:
+
+  {{ options.product_tags_and_age_threshold_in_days__keyval_number_required }}
+  {{ options.match_product_tags_by_minimum_age__boolean }}
+  {{ options.match_product_tags_by_maximum_age__boolean }}
+  {{ options.use_product_publish_times_instead_of_creation_times__boolean }}
+{% endcomment %}
+
+{% if options.match_product_tags_by_minimum_age__boolean and options.match_product_tags_by_maximum_age__boolean %}
+  {% error "Please choose either 'Match product tags by minimum age' or 'Match product tags by maximum age', but not both." %}
+{% elsif options.match_product_tags_by_minimum_age__boolean == false and options.match_product_tags_by_maximum_age__boolean == false %}
+  {% error "Please choose either 'Match product tags by minimum age' or 'Match product tags by maximum age', but not both." %}
+{% endif %}
+
+{% if event.topic == "mechanic/user/trigger" or event.topic contains "mechanic/scheduler/" %}
+  {% capture bulk_operation_query %}
+    query {
+      products {
+        edges {
+          node {
+            id
+            createdAt
+            publishedAt
+            tags
+          }
+        }
+      }
+    }
+  {% endcapture %}
+
+  {% action "shopify" %}
+    mutation {
+      bulkOperationRunQuery(
+        query: {{ bulk_operation_query | json }}
+      ) {
+        bulkOperation {
+          id
+          status
+        }
+        userErrors {
+          field
+          message
+        }
+      }
+    }
+  {% endaction %}
+
+{% elsif event.topic == "mechanic/shopify/bulk_operation" %}
+  {% assign now_s = "now" | date: "%s" | times: 1 %}
+
+  {% if event.preview %}
+    {% assign preview_interval_s = options.product_tags_and_age_threshold_in_days__keyval_number_required.first.last | times: 24 | times: 60 | times: 60 %}
+
+    {% if options.match_product_tags_by_minimum_age__boolean %}
+      {% assign preview_time = now_s | minus: preview_interval_s | minus: 86400 | date: "%Y-%m-%d" %}
+    {% elsif options.match_product_tags_by_maximum_age__boolean %}
+      {% assign preview_time = now_s | minus: preview_interval_s | plus: 86400 | date: "%Y-%m-%d" %}
+    {% endif %}
+
+    {% capture bulkOperation_objects_jsonl %}
+      {"id":"gid:\/\/shopify\/Product\/1234567890","createdAt":{{ preview_time | json }},"publishedAt":{{ preview_time | json }},"tags":[]}
+    {% endcapture %}
+
+    {% assign bulkOperation = hash %}
+    {% assign bulkOperation["objects"] = bulkOperation_objects_jsonl | parse_jsonl %}
+  {% endif %}
+
+  {% for product in bulkOperation.objects %}
+    {% assign product_timestamp_s = product.createdAt | date: "%s" | times: 1 %}
+    {% if options.use_product_publish_times_instead_of_creation_times__boolean %}
+      {% assign product_timestamp_s = product.publishedAt | date: "%s" | times: 1 %}
+    {% endif %}
+
+    {% assign product_age_d = now_s | minus: product_timestamp_s | divided_by: 86400 %}
+
+    {% assign tags_to_add = array %}
+    {% assign tags_to_remove = array %}
+
+    {% for keyval in options.product_tags_and_age_threshold_in_days__keyval_number_required %}
+      {% assign tag = keyval[0] %}
+      {% assign tag_age_threshold_d = keyval[1] %}
+
+      {% assign tag_age_threshold_met = false %}
+
+      {% comment %}
+        0 happens when we didn't have a valid datetime string to begin with. Happens
+        when there's no published_at value.
+      {% endcomment %}
+
+      {% if product_timestamp_s != 0 %}
+        {% if options.match_product_tags_by_minimum_age__boolean and product_age_d > tag_age_threshold_d %}
+          {% assign tag_age_threshold_met = true %}
+        {% elsif options.match_product_tags_by_maximum_age__boolean and product_age_d < tag_age_threshold_d %}
+          {% assign tag_age_threshold_met = true %}
+        {% endif %}
+      {% endif %}
+
+      {% comment %}
+        {% log product_id: product.id, product_age_d: product_age_d, tag: tag, tag_age_threshold_d: tag_age_threshold_d, tag_age_threshold_met: tag_age_threshold_met %}
+      {% endcomment %}
+
+      {% if tag_age_threshold_met %}
+        {% unless product.tags contains tag %}
+          {% assign tags_to_add[tags_to_add.size] = tag %}
+        {% endunless %}
+      {% else %}
+        {% if product.tags contains tag %}
+          {% assign tags_to_remove[tags_to_remove.size] = tag %}
+        {% endif %}
+      {% endif %}
+    {% endfor %}
+
+    {% if tags_to_add != empty or tags_to_remove != empty %}
+      {% action "shopify" %}
+        mutation {
+          {% if tags_to_add != empty %}
+            tagsAdd(
+              id: {{ product.id | json }}
+              tags: {{ tags_to_add | json }}
+            ) {
+              userErrors {
+                field
+                message
+              }
+            }
+          {% endif %}
+
+          {% if tags_to_remove != empty %}
+            tagsRemove(
+              id: {{ product.id | json }}
+              tags: {{ tags_to_remove | json }}
+            ) {
+              userErrors {
+                field
+                message
+              }
+            }
+          {% endif %}
+        }
+      {% endaction %}
+    {% endif %}
+  {% endfor %}
+{% endif %}
+
+```
+
+## High-Level Overview
+
+Source file containing 145 lines of code.
+
+## Detailed Analysis
+
+Detailed analysis varies by file type. See source code above for full content.
+
+## Key Components
+
+See detailed analysis above for component breakdown.
+
+## Usage and Examples
+
+Usage depends on the project context. See related files for integration examples.
+
+## Dependencies and Related Files
+
+No explicit dependencies detected.
+
+## Security and Performance Notes
+
+No obvious security concerns detected in automated scan.
+
+## Testing and Validation
+
+Testing should be performed according to project standards.

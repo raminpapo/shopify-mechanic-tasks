@@ -1,0 +1,78 @@
+# set-product-templates-based-on-product-tags.json
+
+## File Metadata
+
+- **Path**: `tasks/set-product-templates-based-on-product-tags.json`
+- **Type**: JSON
+- **Size**: 4684 bytes (26 lines, ~506 words)
+- **Last Modified**: 2025-11-18T08:15:27.000Z
+
+## Original Source
+
+```json
+{
+  "docs": "Use this task to automatically select a specific product template for each of your products, based on how each product is tagged. Useful for a set-it-and-forget-it setup. :)\n\nTo use this task, fill in \"Product tags and template suffixes\" with a single product tag on the left, per line, and a product template suffix on the right. For example, if you'd like products tagged \"sale\" to be shown with the products.sale-hero.liquid template, add an item that has \"sale\" on the left and \"sale-hero\" on the right.\r\n\r\nIf a product qualifies for several template suffixes, based on its tags and on the task configuration, this task will go with whichever tmeplate suffix match is found first.\r\n\r\nTo apply this task to your entire catalog, use the \"Run task\" button. Otherwise, this task will run automatically, whenever a product is created or updated.",
+  "halt_action_run_sequence_on_error": false,
+  "name": "Set product templates based on product tags",
+  "online_store_javascript": null,
+  "options": {
+    "product_tags_and_template_suffixes__keyval_required": null
+  },
+  "order_status_javascript": null,
+  "perform_action_runs_in_sequence": false,
+  "preview_event_definitions": [],
+  "script": "{% assign products = array %}\n\n{% if event.topic == \"mechanic/user/trigger\" %}\n  {% capture bulk_operation_query %}\n    query {\n      products {\n        edges {\n          node {\n            __typename\n            id\n            tags\n            templateSuffix\n          }\n        }\n      }\n    }\n  {% endcapture %}\n\n  {% action \"shopify\" %}\n    mutation {\n      bulkOperationRunQuery(\n        query: {{ bulk_operation_query | json }}\n      ) {\n        bulkOperation {\n          id\n          status\n        }\n        userErrors {\n          field\n          message\n        }\n      }\n    }\n  {% endaction %}\n\n{% elsif event.topic contains \"shopify/products/\" or event.preview %}\n\n  {% capture query %}\n    query {\n      product(id: {{ product.admin_graphql_api_id | json }} ) {\n        id\n        tags\n        templateSuffix\n      }\n    }\n  {% endcapture %}\n\n  {% assign result = query | shopify %}\n\n    {% if event.preview %}\n      {% capture result_json %}\n        {\n          \"data\": {\n            \"product\": {\n              \"id\": \"gid://shopify/Product/4354268561469\",\n              \"tags\": [\"123\", {{ options.product_tags_and_template_suffixes__keyval_required.first.first | json }}],\n              \"template_suffix\": {{ options.product_tags_and_template_suffixes__keyval_required.first.last | json }}\n            }\n          }\n        }\n      {% endcapture %}\n\n      {% assign result = result_json | parse_json %}\n    {% endif %}  \n\n  {% assign products[0] = result.data.product %}\n\n{% elsif event.topic == \"mechanic/shopify/bulk_operation\" %}\n  {% assign products = bulkOperation.objects %}\n{% endif %}\n\n{% for product in products %}\n  {% assign product_qualifies_for_update = false %}\n  {% assign product_template_suffix_to_apply = nil %}\n\n  {% for keyval in options.product_tags_and_template_suffixes__keyval_required %}\n    {% assign product_tag_to_check = keyval[0] %}\n    {% assign product_template_to_apply = keyval[1] %}\n\n    {% if product.tags contains product_tag_to_check %}\n      {% assign product_template_suffix_to_apply = product_template_to_apply %}\n      {% break %}\n    {% endif %}\n  {% endfor %}\n\n  {% comment %} Allow setting to template to blank{% endcomment %}\n  {% if product_template_suffix_to_apply == blank and product.templateSuffix != blank %}\n    {% assign product_qualifies_for_update = true %}\n  {% comment %} Make sure the template is not the right one already {% endcomment %}  \n  {% elsif product_template_suffix_to_apply != product.templateSuffix %}\n    {% assign product_qualifies_for_update = true %}\n  {% endif %}  \n\n  {% if product_qualifies_for_update %}\n    {% action \"shopify\" %}\n      mutation {\n        productUpdate(\n          input: {\n            id: {{ product.id | json }}\n            templateSuffix: {{ product_template_suffix_to_apply | json }}\n          }\n        ) {\n          userErrors {\n            field\n            message\n          }\n        }\n      }\n    {% endaction %}  \n  {% endif %}\n\n{% endfor %}\n",
+  "subscriptions": [
+    "mechanic/user/trigger",
+    "mechanic/shopify/bulk_operation",
+    "shopify/products/create",
+    "shopify/products/update"
+  ],
+  "subscriptions_template": "mechanic/user/trigger\nmechanic/shopify/bulk_operation\nshopify/products/create\nshopify/products/update\n",
+  "tags": [
+    "Products",
+    "Tag",
+    "Template"
+  ]
+}
+
+```
+
+## High-Level Overview
+
+This JSON file contains configuration data with 12 top-level keys. Name: "Set product templates based on product tags". 
+
+## Detailed Analysis
+
+**JSON Structure:**
+
+- `docs`: string
+- `halt_action_run_sequence_on_error`: boolean
+- `name`: string
+- `online_store_javascript`: object
+- `options`: object
+- `order_status_javascript`: object
+- `perform_action_runs_in_sequence`: boolean
+- `preview_event_definitions`: Array
+- `script`: string
+- `subscriptions`: Array
+
+## Key Components
+
+See detailed analysis above for component breakdown.
+
+## Usage and Examples
+
+Usage depends on the project context. See related files for integration examples.
+
+## Dependencies and Related Files
+
+No explicit dependencies detected.
+
+## Security and Performance Notes
+
+No obvious security concerns detected in automated scan.
+
+## Testing and Validation
+
+Testing should be performed according to project standards.

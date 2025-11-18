@@ -1,0 +1,206 @@
+# script.liquid
+
+## File Metadata
+
+- **Path**: `docs/tag-products-as-in-or-out-of-stock-by-location-id/script.liquid`
+- **Type**: Liquid Template
+- **Size**: 5704 bytes (165 lines, ~571 words)
+- **Last Modified**: 2025-11-18T08:15:27.000Z
+
+## Original Source
+
+```liquid
+{% assign tag_prefix_when_in_stock = options.tag_prefix_when_in_stock %}
+{% assign tag_suffix_when_in_stock = options.tag_suffix_when_in_stock %}
+{% assign tag_prefix_when_out_of_stock = options.tag_prefix_when_out_of_stock %}
+{% assign tag_suffix_when_out_of_stock = options.tag_suffix_when_out_of_stock %}
+
+{% if tag_prefix_when_in_stock == blank and tag_suffix_when_in_stock == blank %}
+  {% error "Add either a prefix or suffix for the 'in stock' tag, to distinguish it from the 'out of stock' tag." %}
+{% endif %}
+
+{% if tag_prefix_when_out_of_stock == blank and tag_suffix_when_out_of_stock == blank %}
+  {% error "Add either a prefix or suffix for the 'out of stock' tag, to distinguish it from the 'in stock' tag." %}
+{% endif %}
+
+{% if event.topic == "mechanic/user/trigger" or event.topic contains "mechanic/scheduler/" %}
+  {% capture bulk_operation_query %}
+    query {
+      products {
+        edges {
+          node {
+            __typename
+            id
+            tags
+            variants {
+              edges {
+                node {
+                  __typename
+                  id
+                  inventoryItem {
+                    inventoryLevels {
+                      edges {
+                        node {
+                          __typename
+                          id
+                          location {
+                            legacyResourceId
+                          }
+                          quantities(names: "available") {
+                            name
+                            quantity
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  {% endcapture %}
+
+  {% action "shopify" %}
+    mutation {
+      bulkOperationRunQuery(
+        query: {{ bulk_operation_query | json }}
+      ) {
+        bulkOperation {
+          id
+          status
+        }
+        userErrors {
+          field
+          message
+        }
+      }
+    }
+  {% endaction %}
+
+{% elsif event.topic == "mechanic/shopify/bulk_operation" %}
+  {% if event.preview %}
+    {% capture bulkOperation_objects_jsonl %}
+      {"__typename":"Product","id":"gid:\/\/shopify\/Product\/1234567890"}
+      {"__typename":"ProductVariant","id":"gid:\/\/shopify\/ProductVariant\/1234567890","__parentId":"gid:\/\/shopify\/Product\/1234567890"}
+      {"__typename":"InventoryLevel","location":{"legacyResourceId":"1234567890"},"quantities":[{"name":"available","quantity":1}],"__parentId":"gid:\/\/shopify\/ProductVariant\/1234567890"}
+    {% endcapture %}
+
+    {% assign bulkOperation = hash %}
+    {% assign bulkOperation["objects"] = bulkOperation_objects_jsonl | parse_jsonl %}
+  {% endif %}
+
+  {% assign bulk_products = bulkOperation.objects | where: "__typename", "Product" %}
+  {% assign bulk_variants = bulkOperation.objects | where: "__typename", "ProductVariant" %}
+  {% assign bulk_inventory_levels = bulkOperation.objects | where: "__typename", "InventoryLevel" %}
+
+  {% for product in bulk_products %}
+    {% assign tags_to_add = array %}
+    {% assign tags_to_remove = array %}
+    {% assign in_stock_by_location_id = hash %}
+
+    {% assign variants = bulk_variants | where: "__parentId", product.id %}
+
+    {% for variant in variants %}
+      {% assign inventory_levels = bulk_inventory_levels | where: "__parentId", variant.id %}
+
+      {% for inventory_level in inventory_levels %}
+        {% assign location_id = inventory_level.location.legacyResourceId %}
+
+        {% if inventory_level.quantities.first.quantity > 0 %}
+          {% assign in_stock_by_location_id[location_id] = true %}
+
+        {% elsif in_stock_by_location_id[location_id] == blank %}
+          {% assign in_stock_by_location_id[location_id] = false %}
+        {% endif %}
+      {% endfor %}
+    {% endfor %}
+
+    {% for keyval in in_stock_by_location_id %}
+      {% assign location_id = keyval[0] %}
+      {% assign in_stock = keyval[1] %}      
+      {% assign in_stock_tag = tag_prefix_when_in_stock | append: location_id | append: tag_suffix_when_in_stock %}
+      {% assign out_of_stock_tag = tag_prefix_when_out_of_stock | append: location_id | append: tag_suffix_when_out_of_stock %}
+
+      {% if in_stock %}
+        {% unless product.tags contains in_stock_tag %}
+          {% assign tags_to_add = tags_to_add | push: in_stock_tag %}
+        {% endunless %}
+
+        {% if product.tags contains out_of_stock_tag %}
+          {% assign tags_to_remove = tags_to_remove | push: out_of_stock_tag %}
+        {% endif %}
+
+      {% else %}
+        {% unless product.tags contains out_of_stock_tag %}
+          {% assign tags_to_add = tags_to_add | push: out_of_stock_tag %}
+        {% endunless %}
+
+        {% if product.tags contains in_stock_tag %}
+          {% assign tags_to_remove = tags_to_remove | push: in_stock_tag %}
+        {% endif %}
+      {% endif %}
+    {% endfor %}
+
+    {% if tags_to_add != blank or tags_to_remove != blank %}
+      {% action "shopify" %}
+        mutation {
+          {% if tags_to_add != blank %}
+            tagsAdd(
+              id: {{ product.id | json }}
+              tags: {{ tags_to_add | json }}
+            ) {
+              userErrors {
+                field
+                message
+              }
+            }
+          {% endif %}
+          {% if tags_to_remove != blank %}
+            tagsRemove(
+              id: {{ product.id | json }}
+              tags: {{ tags_to_remove | json }}
+            ) {
+              userErrors {
+                field
+                message
+              }
+            }
+          {% endif %}
+        }
+      {% endaction %}
+    {% endif %}
+  {% endfor %}
+{% endif %}
+
+```
+
+## High-Level Overview
+
+Source file containing 165 lines of code.
+
+## Detailed Analysis
+
+Detailed analysis varies by file type. See source code above for full content.
+
+## Key Components
+
+See detailed analysis above for component breakdown.
+
+## Usage and Examples
+
+Usage depends on the project context. See related files for integration examples.
+
+## Dependencies and Related Files
+
+No explicit dependencies detected.
+
+## Security and Performance Notes
+
+No obvious security concerns detected in automated scan.
+
+## Testing and Validation
+
+Testing should be performed according to project standards.

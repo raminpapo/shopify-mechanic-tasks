@@ -1,0 +1,145 @@
+# script.liquid
+
+## File Metadata
+
+- **Path**: `docs/auto-add-the-draft-order-id-to-an-orders-attributes/script.liquid`
+- **Type**: Liquid Template
+- **Size**: 3339 bytes (104 lines, ~361 words)
+- **Last Modified**: 2025-11-18T08:15:27.000Z
+
+## Original Source
+
+```liquid
+{% if options.order_attribute_name_for_storing_the_draft_order_id == blank and options.order_attribute_name_for_storing_the_draft_order_name == blank %}
+  {% error "Please fill in at least one order attribute name." %}
+{% endif %}
+
+{% if event.preview %}
+  {% assign order = hash %}
+  {% assign order["admin_graphql_api_id"] = "gid://shopify/Order/1234567890" %}
+  {% assign order["note_attributes"] = array %}
+  {% assign order["note_attributes"][0] = hash %}
+  {% assign order["note_attributes"][0]["name"] = "Existing attribute name" %}
+  {% assign order["note_attributes"][0]["value"] = "Existing attribute value" %}
+{% endif %}
+
+{% capture query %}
+  query {
+    order(id: {{ order.admin_graphql_api_id | json }}) {
+      events(first: 1, sortKey: CREATED_AT) {
+        edges {
+          node {
+            message
+          }
+        }
+      }
+    }
+  }
+{% endcapture %}
+
+{% assign result = query | shopify %}
+
+{% if event.preview %}
+  {% capture result_json %}
+    {
+      "data": {
+        "order": {
+          "events": {
+            "edges": [
+              {
+                "node": {
+                  "message": "Staff Member created this order from draft order <a href=\"https://example.myshopify.com/admin/draft_orders/1234567890\">#1000</a>."
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  {% endcapture %}
+
+  {% assign result = result_json | parse_json %}
+{% endif %}
+
+{% assign event_message = result.data.order.events.edges.first.node.message %}
+{% if event_message contains ".myshopify.com/admin/draft_orders/" %}
+  {% assign draft_order_id = event_message | split: "/draft_orders/" | last | split: '"' | first %}
+  {% assign draft_order_name = event_message | split: ">#" | last | split: "</a>" | first | prepend: "#" %}
+
+  {% if draft_order_id == blank %}
+    {% log message: "Couldn't locate the draft order ID", event_message: event_message %}
+  {% else %}
+    {% action "shopify" %}
+      mutation {
+        orderUpdate(
+          input: {
+            id: {{ order.admin_graphql_api_id | json }}
+            customAttributes: [
+              {% for note_attribute in order.note_attributes %}
+                {
+                 key: {{ note_attribute.name | json }}
+                 value: {{ note_attribute.value | json }}
+                }
+              {% endfor %}
+              {% if options.order_attribute_name_for_storing_the_draft_order_id != blank %}
+                {
+                  key: {{ options.order_attribute_name_for_storing_the_draft_order_id | json }}
+                  value: {{ draft_order_id | json }}
+                }
+              {% endif %}
+              {% if options.order_attribute_name_for_storing_the_draft_order_name != blank %}
+                {
+                  key: {{ options.order_attribute_name_for_storing_the_draft_order_name | json }}
+                  value: {{ draft_order_name | json }}
+                }
+              {% endif %}
+            ]
+          }
+        ) {
+          order {
+            customAttributes {
+              key
+              value
+            }
+          }
+          userErrors {
+            field
+            message
+          }
+        }
+      }
+    {% endaction %}
+  {% endif %}
+{% else %}
+  {% log message: "Event message didn't mention a draft order", event_message: event_message %}
+{% endif %}
+
+```
+
+## High-Level Overview
+
+Source file containing 104 lines of code.
+
+## Detailed Analysis
+
+Detailed analysis varies by file type. See source code above for full content.
+
+## Key Components
+
+See detailed analysis above for component breakdown.
+
+## Usage and Examples
+
+Usage depends on the project context. See related files for integration examples.
+
+## Dependencies and Related Files
+
+No explicit dependencies detected.
+
+## Security and Performance Notes
+
+No obvious security concerns detected in automated scan.
+
+## Testing and Validation
+
+Testing should be performed according to project standards.

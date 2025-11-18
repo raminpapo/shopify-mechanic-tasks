@@ -1,0 +1,79 @@
+# download-and-email-a-file-to-a-customer-when-purchased.json
+
+## File Metadata
+
+- **Path**: `tasks/download-and-email-a-file-to-a-customer-when-purchased.json`
+- **Type**: JSON
+- **Size**: 2434 bytes (27 lines, ~259 words)
+- **Last Modified**: 2025-11-18T08:15:27.000Z
+
+## Original Source
+
+```json
+{
+  "docs": "This task watches for newly-paid orders. When an order contains a certain line item, this task retrieves a file from the URL of your choice, and emails that file to the customer. Because URLs are easier to share, this makes for a safer way to distribute downloadable materials.\r\n\r\nShopify allows file uploads via the \"Files\" page. Once uploaded, you'll receive a URL which can be used for this task. [Learn how to upload files to Shopify.](https://help.shopify.com/en/manual/sell-online/online-store/file-uploads#upload-a-file-on-the-files-page)",
+  "halt_action_run_sequence_on_error": false,
+  "name": "Download and email a file to a customer, when purchased",
+  "online_store_javascript": null,
+  "options": {
+    "required_line_item_title__required": "Course",
+    "email_subject__required": "Here's your purchased course! (Order {{ order.name }})",
+    "email_body__required_multiline": "Hey there! Thanks for purchasing this course. You'll find the PDF attached to this email. :)\n\nThanks,\n{{ shop.name }}",
+    "attachment_filename__required": "Course for order {{ order.name }}.pdf",
+    "attachment_url__required": "https://example.com/course.pdf"
+  },
+  "order_status_javascript": null,
+  "perform_action_runs_in_sequence": false,
+  "script": "{% if event.preview %}\n  {% capture order_json %}\n    {\n      \"line_items\": [\n        {\n          \"title\": {{ options.required_line_item_title__required | json }}\n        }\n      ]\n    }\n  {% endcapture %}\n\n  {% assign order = order_json | parse_json %}\n{% endif %}\n\n{% assign line_item_titles = order.line_items | map: \"title\" %}\n\n{% if line_item_titles contains options.required_line_item_title__required %}\n  {% action \"email\" %}\n    {\n      \"to\": {{ order.email | json }},\n      \"subject\": {{ options.email_subject__required | json }},\n      \"body\": {{ options.email_body__required_multiline | newline_to_br | json }},\n      \"reply_to\": {{ shop.customer_email | json }},\n      \"from_display_name\": {{ shop.name | json }},\n      \"attachments\": {\n        {{ options.attachment_filename__required | json }}: {\n          \"url\": {{ options.attachment_url__required | json }}\n        }\n      }\n    }\n  {% endaction %}\n{% endif %}",
+  "subscriptions": [
+    "shopify/orders/paid"
+  ],
+  "subscriptions_template": "shopify/orders/paid",
+  "tags": [
+    "Download",
+    "Email",
+    "Files",
+    "Orders"
+  ]
+}
+
+```
+
+## High-Level Overview
+
+This JSON file contains configuration data with 11 top-level keys. Name: "Download and email a file to a customer, when purchased". 
+
+## Detailed Analysis
+
+**JSON Structure:**
+
+- `docs`: string
+- `halt_action_run_sequence_on_error`: boolean
+- `name`: string
+- `online_store_javascript`: object
+- `options`: object
+- `order_status_javascript`: object
+- `perform_action_runs_in_sequence`: boolean
+- `script`: string
+- `subscriptions`: Array
+- `subscriptions_template`: string
+
+## Key Components
+
+See detailed analysis above for component breakdown.
+
+## Usage and Examples
+
+Usage depends on the project context. See related files for integration examples.
+
+## Dependencies and Related Files
+
+No explicit dependencies detected.
+
+## Security and Performance Notes
+
+No obvious security concerns detected in automated scan.
+
+## Testing and Validation
+
+Testing should be performed according to project standards.

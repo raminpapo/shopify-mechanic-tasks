@@ -1,0 +1,13 @@
+# Keywords: get-email-alerts-for-out-of-stock-products
+
+**Path**: `docs/_repo_book/docs/get-email-alerts-for-out-of-stock-products`
+
+This document contains merged keywords from all files in this directory and its subdirectories.
+
+## Summary
+
+- **Files with keywords**: 0
+- **Total unique keywords**: (aggregated below)
+
+## Keyword Index (A-Z)
+

@@ -1,0 +1,211 @@
+# script.liquid
+
+## File Metadata
+
+- **Path**: `docs/auto-tag-products-that-meet-a-sales-threshold/script.liquid`
+- **Type**: Liquid Template
+- **Size**: 5034 bytes (170 lines, ~545 words)
+- **Last Modified**: 2025-11-18T08:15:27.000Z
+
+## Original Source
+
+```liquid
+{% comment %}
+  Preferred option order:
+
+  {{ options.tally_by_line_item_quantity__boolean }}
+  {{ options.tally_by_line_item_subtotals__boolean }}
+  {{ options.tally_by_number_of_orders__boolean }}
+  {{ options.minimum_tally_threshold_per_product__required_number }}
+  {{ options.product_tag_to_apply__required }}
+  {{ options.order_query__required }}
+{% endcomment %}
+
+{% assign mode_selections = 0 %}
+{% if options.tally_by_line_item_quantity__boolean %}
+  {% assign mode = "line_item_quantity" %}
+  {% assign mode_selections = mode_selections | plus: 1 %}
+{% endif %}
+{% if options.tally_by_line_item_subtotals__boolean %}
+  {% assign mode = "line_item_subtotal" %}
+  {% assign mode_selections = mode_selections | plus: 1 %}
+{% endif %}
+{% if options.tally_by_number_of_orders__boolean %}
+  {% assign mode = "order_count" %}
+  {% assign mode_selections = mode_selections | plus: 1 %}
+{% endif %}
+
+{% if mode_selections == 0 %}
+  {"error": "Choose one tally mode."}
+{% elsif mode_selections > 1 %}
+  {"error": "Choose exactly one tally mode - more than one is not supported."}
+{% endif %}
+
+{% if event.topic == "mechanic/user/trigger" or event.topic contains "mechanic/scheduler/" %}
+  {% capture bulk_operation_query %}
+    query {
+      products(
+        query: {{ options.product_tag_to_apply__required | json | prepend: "tag:" | json }}
+      ) {
+        edges {
+          node {
+            __typename
+            id
+          }
+        }
+      }
+
+      orders(
+        query: {{ options.order_query__required | json }}
+      ) {
+        edges {
+          node {
+            __typename
+            id
+            createdAt
+            lineItems {
+              edges {
+                node {
+                  __typename
+                  id
+                  quantity
+                  originalTotalSet {
+                    shopMoney {
+                      amount
+                    }
+                  }
+                  product {
+                    id
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  {% endcapture %}
+
+  {% action "shopify" %}
+    mutation {
+      bulkOperationRunQuery(
+        query: {{ bulk_operation_query | json }}
+      ) {
+        bulkOperation {
+          id
+          status
+        }
+        userErrors {
+          field
+          message
+        }
+      }
+    }
+  {% endaction %}
+
+{% elsif event.topic == "mechanic/shopify/bulk_operation" %}
+  {% assign products_already_tagged = bulkOperation.objects | where: "__typename", "Product" | map: "id" %}
+  {% assign line_items = bulkOperation.objects | where: "__typename", "LineItem" %}
+
+  {% assign product_tallies = hash %}
+  {% assign products_deserving_tag = array %}
+
+  {% case mode %}
+  {% when "line_item_quantity" %}
+    {% for line_item in line_items %}
+      {% if line_item.product %}
+        {% assign product_tallies[line_item.product.id] = product_tallies[line_item.product.id] | default: 0 | plus: line_item.quantity %}
+      {% endif %}
+    {% endfor %}
+  {% when "line_item_subtotal" %}
+    {% for line_item in line_items %}
+      {% if line_item.product %}
+        {% assign product_tallies[line_item.product.id] = product_tallies[line_item.product.id] | default: 0 | plus: line_item.originalTotalSet.shopMoney.amount %}
+      {% endif %}
+    {% endfor %}
+  {% when "order_count" %}
+    {% assign product_ids = line_items | map: "product" | map: "id" | compact %}
+    {% for product_id in product_ids %}
+      {% assign product_tallies[product_id] = product_tallies[product_id] | default: 0 | plus: 1 %}
+    {% endfor %}
+  {% endcase %}
+
+  {% if event.preview %}
+    {% assign product_tallies["gid://shopify/Product/1234567890"] = options.minimum_tally_threshold_per_product__required_number %}
+  {% endif %}
+
+  {% for keyval in product_tallies %}
+    {% assign product_id = keyval[0] %}
+    {% assign tally = keyval[1] %}
+
+    {% if tally >= options.minimum_tally_threshold_per_product__required_number %}
+      {% assign products_deserving_tag[products_deserving_tag.size] = product_id %}
+
+      {% unless products_already_tagged contains product_id %}
+        {% action "shopify" %}
+          mutation {
+            tagsAdd(
+              id: {{ product_id | json }}
+              tags: {{ options.product_tag_to_apply__required | json }}
+            ) {
+              userErrors {
+                field
+                message
+              }
+            }
+          }
+        {% endaction %}
+      {% endunless %}
+    {% endif %}
+  {% endfor %}
+
+  {% for product_id in products_already_tagged %}
+    {% unless products_deserving_tag contains product_id %}
+      {% action "shopify" %}
+        mutation {
+          tagsRemove(
+            id: {{ product_id | json }}
+            tags: {{ options.product_tag_to_apply__required | json }}
+          ) {
+            userErrors {
+              field
+              message
+            }
+          }
+        }
+      {% endaction %}
+    {% endunless %}
+  {% endfor %}
+
+  {"log": {{ product_tallies | json }}}
+{% endif %}
+
+```
+
+## High-Level Overview
+
+Source file containing 170 lines of code.
+
+## Detailed Analysis
+
+Detailed analysis varies by file type. See source code above for full content.
+
+## Key Components
+
+See detailed analysis above for component breakdown.
+
+## Usage and Examples
+
+Usage depends on the project context. See related files for integration examples.
+
+## Dependencies and Related Files
+
+No explicit dependencies detected.
+
+## Security and Performance Notes
+
+No obvious security concerns detected in automated scan.
+
+## Testing and Validation
+
+Testing should be performed according to project standards.

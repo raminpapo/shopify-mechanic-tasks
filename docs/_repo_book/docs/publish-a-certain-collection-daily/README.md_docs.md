@@ -1,0 +1,97 @@
+# README.md
+
+## File Metadata
+
+- **Path**: `docs/publish-a-certain-collection-daily/README.md`
+- **Type**: Markdown
+- **Size**: 2888 bytes (56 lines, ~295 words)
+- **Last Modified**: 2025-11-18T08:15:27.000Z
+
+## Original Source
+
+```markdown
+# Publish a certain collection, daily
+
+Tags: Collections, Publish, Schedule
+
+Use this task with the companion unpublishing task (see this task's documentation) to make a certain collection of products available on a schedule, and unavailable on another schedule.
+
+* View in the task library: [tasks.mechanic.dev/publish-a-certain-collection-daily](https://tasks.mechanic.dev/publish-a-certain-collection-daily)
+* Task JSON, for direct import: [task.json](../../tasks/publish-a-certain-collection-daily.json)
+* Preview task code: [script.liquid](./script.liquid)
+
+## Default options
+
+```json
+{
+  "collection_id__required": null
+}
+```
+
+[Learn about task options in Mechanic](https://learn.mechanic.dev/core/tasks/options)
+
+## Subscriptions
+
+```liquid
+mechanic/scheduler/monday+9.hours
+mechanic/scheduler/tuesday+9.hours
+mechanic/scheduler/wednesday+9.hours
+mechanic/scheduler/thursday+9.hours
+mechanic/scheduler/friday+9.hours
+mechanic/scheduler/saturday+10.hours
+mechanic/scheduler/sunday+10.hours
+```
+
+[Learn about event subscriptions in Mechanic](https://learn.mechanic.dev/core/tasks/subscriptions)
+
+## Documentation
+
+Use this task with the companion unpublishing task (see this task's documentation) to make a certain collection of products available on a schedule, and unavailable on another schedule.
+
+For best results, pair this task with [Unpublish a certain collection, daily](https://usemechanic.com/task/unpublish-a-certain-collection-daily), from our task library.
+
+To configure this task, enter the "Collection ID" for the collection you wish to publish. Refer to this [article](https://docs.usemechanic.com/article/360-how-do-i-find-an-id-for-a-product-collection-order-or-something-else) for assistance on finding Shopify object IDs.
+
+Out of the box, this task will publish everything in this collection at 9am on weekdays, and 10am on weekends. To adjust this, click the "Show Advanced" link, and tweak the "Subscriptions" setting to taste. Each line represents midnight in your shop's local timezone, plus whatever number of hours you prefer. For example, `mechanic/scheduler/tuesday+13.hours` would mean Tuesday at 1pm.
+
+## Installing this task
+
+Find this task [in the library at tasks.mechanic.dev](https://tasks.mechanic.dev/publish-a-certain-collection-daily), and use the "Try this task" button. Or, import [this task's JSON export](../../tasks/publish-a-certain-collection-daily.json) – see [Importing and exporting tasks](https://learn.mechanic.dev/core/tasks/import-and-export) to learn how imports work.
+
+## Contributions
+
+Found a bug? Got an improvement to add? Start here: [../../CONTRIBUTING.md](../../CONTRIBUTING.md).
+
+## Task requests
+
+Submit your [task requests](https://mechanic.canny.io/task-requests) for consideration by the Mechanic community, and they may be chosen for development and inclusion in the [task library](https://tasks.mechanic.dev/)!
+
+```
+
+## High-Level Overview
+
+Markdown documentation: Publish a certain collection, daily
+
+## Detailed Analysis
+
+Detailed analysis varies by file type. See source code above for full content.
+
+## Key Components
+
+See detailed analysis above for component breakdown.
+
+## Usage and Examples
+
+Usage depends on the project context. See related files for integration examples.
+
+## Dependencies and Related Files
+
+No explicit dependencies detected.
+
+## Security and Performance Notes
+
+No obvious security concerns detected in automated scan.
+
+## Testing and Validation
+
+Testing should be performed according to project standards.

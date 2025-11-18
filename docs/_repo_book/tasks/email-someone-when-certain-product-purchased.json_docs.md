@@ -1,0 +1,80 @@
+# email-someone-when-certain-product-purchased.json
+
+## File Metadata
+
+- **Path**: `tasks/email-someone-when-certain-product-purchased.json`
+- **Type**: JSON
+- **Size**: 2125 bytes (28 lines, ~232 words)
+- **Last Modified**: 2025-11-18T08:15:27.000Z
+
+## Original Source
+
+```json
+{
+  "docs": "This task sends an email notification, immediately after an order is paid - if a product in the order has a title matching the product title you configure. Optionally, configure this task with a delay, in days, to wait before sending the email. (The task will not send any emails for orders that have since been cancelled.)\r\n\r\n[YouTube: See the upgrade process for this task!](https://youtu.be/xT9j0yMXPDM)",
+  "halt_action_run_sequence_on_error": false,
+  "name": "Email someone when a certain product is purchased",
+  "online_store_javascript": null,
+  "options": {
+    "product_title__required": null,
+    "email_address__required": null,
+    "email_subject__required": null,
+    "email_body__multiline_required": null,
+    "reply_to_email_address": null,
+    "number_of_days_to_wait_before_emailing__number": null
+  },
+  "order_status_javascript": null,
+  "perform_action_runs_in_sequence": false,
+  "script": "{% unless event.preview %}\n  {% assign order = order.reload %}\n{% endunless %}\n\n{% assign order_qualifies = false %}\n\n{% for line_item in order.line_items %}\n  {% if line_item.product.title == options.product_title__required %}\n    {% assign order_qualifies = true %}\n    {% break %}\n  {% endif %}\n{% endfor %}\n\n{% if order.cancelled_at != blank %}\n  {% assign order_qualifies = false %}\n{% endif %}\n\n{% if event.preview or order_qualifies %}\n  {% action \"email\" %}\n    {\n      \"to\": {{ options.email_address__required | json }},\n      \"subject\": {{ options.email_subject__required | json }},\n      \"body\": {{ options.email_body__multiline_required | strip | newline_to_br | json }},\n      \"reply_to\": {{ options.reply_to_email_address | json }},\n      \"from_display_name\": {{ shop.name | json }}\n    }\n  {% endaction %}\n{% endif %}",
+  "subscriptions": [
+    "shopify/orders/paid"
+  ],
+  "subscriptions_template": "{% assign delay_days = options.number_of_days_to_wait_before_emailing__number %}\nshopify/orders/paid{% if delay_days != blank %}+{{ delay_days }}.days{% endif %}",
+  "tags": [
+    "Alert",
+    "Email",
+    "Orders",
+    "Products"
+  ]
+}
+
+```
+
+## High-Level Overview
+
+This JSON file contains configuration data with 11 top-level keys. Name: "Email someone when a certain product is purchased". 
+
+## Detailed Analysis
+
+**JSON Structure:**
+
+- `docs`: string
+- `halt_action_run_sequence_on_error`: boolean
+- `name`: string
+- `online_store_javascript`: object
+- `options`: object
+- `order_status_javascript`: object
+- `perform_action_runs_in_sequence`: boolean
+- `script`: string
+- `subscriptions`: Array
+- `subscriptions_template`: string
+
+## Key Components
+
+See detailed analysis above for component breakdown.
+
+## Usage and Examples
+
+Usage depends on the project context. See related files for integration examples.
+
+## Dependencies and Related Files
+
+No explicit dependencies detected.
+
+## Security and Performance Notes
+
+No obvious security concerns detected in automated scan.
+
+## Testing and Validation
+
+Testing should be performed according to project standards.

@@ -1,0 +1,365 @@
+# script.liquid
+
+## File Metadata
+
+- **Path**: `docs/auto-tag-orders-that-contain-a-matching-product/script.liquid`
+- **Type**: Liquid Template
+- **Size**: 9489 bytes (324 lines, ~1049 words)
+- **Last Modified**: 2025-11-18T08:15:27.000Z
+
+## Original Source
+
+```liquid
+{% comment %}
+  Ordering the task options:
+
+  {{ options.required_product_title }}
+  {{ options.required_product_tags__array }}
+  {{ options.order_tags_to_apply__required_array }}
+{% endcomment %}
+
+{% if options.required_product_title == blank and options.required_product_tags__array == blank %}
+  {"error": "Fill in at least one of 'Required product title' and 'Required product tags'. :)"}
+{% endif %}
+
+{% if event.topic contains "shopify/orders/" %}
+  {% capture query %}
+    query {
+      order(id: {{ order_edit.order.admin_graphql_api_id | default: order.admin_graphql_api_id | json }}) {
+        id
+        tags
+        lineItems(first: 250) {
+          edges {
+            node {
+              currentQuantity
+              product {
+                id
+                title
+                tags
+              }
+            }
+          }
+        }
+      }
+    }
+  {% endcapture %}
+
+  {% assign result = query | shopify %}
+
+  {% if event.preview %}
+    {% capture result_json %}
+      {
+        "data": {
+          "order": {
+            "id": "gid://shopify/Order/1234567890",
+            "tags": [],
+            "lineItems": {
+              "edges": [
+                {
+                  "node": {
+                    "currentQuantity": 1,
+                    "product": {
+                      "id": "gid://shopify/Product/1234567890",
+                      "title": {{ options.required_product_title | json }},
+                      "tags": {{ options.required_product_tags__array | json }}
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    {% endcapture %}
+
+    {% assign result = result_json | parse_json %}
+  {% endif %}
+
+  {% assign order = result.data.order %}
+  {% assign line_items = order.lineItems.edges | map: "node" %}
+
+  {% assign order_qualifies = false %}
+  {% assign order_qualifies_by_tag = nil %}
+  {% assign order_qualifies_by_title = nil %}
+
+  {% assign current_line_items = array %}
+
+  {% for line_item in line_items %}
+    {% if line_item.currentQuantity > 0 %}
+      {% assign current_line_items[current_line_items.size] = line_item %}
+    {% endif %}
+  {% endfor %}
+
+  {% assign order_products = current_line_items | map: "product" %}
+
+  {% if options.required_product_title != blank %}
+    {% assign order_qualifies_by_title = false %}
+
+    {% assign order_product_titles = order_products | map: "title" %}
+
+    {% if order_product_titles contains options.required_product_title %}
+      {% assign order_qualifies_by_title = true %}
+    {% endif %}
+  {% endif %}
+
+  {% if options.required_product_tags__array != blank %}
+    {% assign order_qualifies_by_tag = false %}
+
+    {% for order_product in order_products %}
+      {% assign order_product_qualifies_by_tag = true %}
+
+      {% for required_tag in options.required_product_tags__array %}
+        {% unless order_product.tags contains required_tag %}
+          {% assign order_product_qualifies_by_tag = false %}
+          {% break %}
+        {% endunless %}
+      {% endfor %}
+
+      {% if order_product_qualifies_by_tag %}
+        {% assign order_qualifies_by_tag = true %}
+        {% break %}
+      {% endif %}
+    {% endfor %}
+  {% endif %}
+
+  {% comment %}
+    Make sure *at least one* of the two qualifications were evaluated,
+    and make sure neither of them outright failed.
+  {% endcomment %}
+  {% if order_qualifies_by_tag != nil or order_qualifies_by_title != nil %}
+    {% if order_qualifies_by_tag != false and order_qualifies_by_title != false %}
+      {% assign order_qualifies = true %}
+    {% endif %}
+  {% endif %}
+
+  {% if order_qualifies %}
+    {% action "shopify" %}
+      mutation {
+        tagsAdd(
+          id: {{ order.id | json }}
+          tags: {{ options.order_tags_to_apply__required_array | json }}
+        ) {
+          userErrors {
+            field
+            message
+          }
+        }
+      }
+    {% endaction %}
+  {% else %}
+    {% for order_tag_to_apply in options.order_tags_to_apply__required_array %}
+      {% if order.tags contains order_tag_to_apply %}
+        {% action "shopify" %}
+          mutation {
+            tagsRemove(
+              id: {{ order.id | json }}
+              tags: {{ options.order_tags_to_apply__required_array | json }}
+            ) {
+              userErrors {
+                field
+                message
+              }
+            }
+          }
+        {% endaction %}
+        {% break %}
+      {% endif%}
+    {% endfor %}
+  {% endif %}
+
+{% elsif event.topic == "mechanic/user/trigger" %}
+  {% capture bulk_operation_query %}
+    query {
+      orders {
+        edges {
+          node {
+            __typename
+            id
+            tags
+            lineItems {
+              edges {
+                node {
+                  __typename
+                  id
+                  currentQuantity
+                  product {
+                    id
+                    title
+                    tags
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  {% endcapture %}
+
+  {% action "shopify" %}
+    mutation {
+      bulkOperationRunQuery(
+        query: {{ bulk_operation_query | json }}
+      ) {
+        bulkOperation {
+          id
+          status
+        }
+        userErrors {
+          field
+          message
+        }
+      }
+    }
+  {% endaction %}
+
+{% elsif event.topic == "mechanic/shopify/bulk_operation" %}
+  {% if event.preview %}
+    {% assign bulkOperation = hash %}
+    {% assign bulkOperation["objects"] = array %}
+
+    {% assign order = hash %}
+    {% assign order["__typename"] = "Order" %}
+    {% assign order["id"] = "gid://shopify/Order/1234567890" %}
+    {% assign order["tags"] = array %}
+
+    {% assign product = hash %}
+    {% assign product["title"] = options.required_product_title %}
+    {% assign product["tags"] = options.required_product_tags__array %}
+
+    {% assign lineItem = hash %}
+    {% assign lineItem["__typename"] = "LineItem" %}
+    {% assign lineItem["__parent"] = order %}
+    {% assign lineItem["currentQuantity"] = 1 %}
+    {% assign lineItem["product"] = product %}
+
+    {% assign bulkOperation["objects"][0] = order %}
+    {% assign bulkOperation["objects"][1] = lineItem %}
+  {% endif %}
+
+  {% assign qualifying_order_ids = array %}
+  {% assign order_ids_that_already_have_tags = array %}
+
+  {% for object in bulkOperation.objects %}
+    {% case object.__typename %}
+    {% when "Order" %}
+      {% assign order_already_has_tags = true %}
+      {% for tag in options.order_tags_to_apply__required_array %}
+        {% unless object.tags contains tag %}
+          {% assign order_already_has_tags = false %}
+        {% endunless %}
+      {% endfor %}
+
+      {% if order_already_has_tags %}
+        {% assign order_ids_that_already_have_tags[order_ids_that_already_have_tags.size] = object.id %}
+      {% endif %}
+    {% when "LineItem" %}
+      {% assign product = object.product %}
+
+      {% assign product_qualifies = false %}
+      {% assign product_qualifies_by_tag = nil %}
+      {% assign product_qualifies_by_title = nil %}
+
+      {% if options.required_product_title != blank %}
+        {% assign product_qualifies_by_title = false %}
+
+        {% if product.title == options.required_product_title %}
+          {% assign product_qualifies_by_title = true %}
+        {% endif %}
+      {% endif %}
+
+      {% if options.required_product_tags__array != blank %}
+        {% assign product_qualifies_by_tag = true %}
+        {% for required_tag in options.required_product_tags__array %}
+          {% unless product.tags contains required_tag %}
+            {% assign product_qualifies_by_tag = false %}
+            {% break %}
+          {% endunless %}
+        {% endfor %}
+      {% endif %}
+
+      {% comment %}
+        Make sure *at least one* of the two qualifications were evaluated,
+        and make sure neither of them outright failed.
+      {% endcomment %}
+      {% if product_qualifies_by_tag != nil or product_qualifies_by_title != nil %}
+        {% if product_qualifies_by_tag != false and product_qualifies_by_title != false %}
+          {% assign product_qualifies = true %}
+        {% endif %}
+      {% endif %}
+
+      {% if product_qualifies and object.currentQuantity > 0 %}
+        {% assign qualifying_order_ids[qualifying_order_ids.size] = object.__parent.id %}
+      {% endif %}
+    {% endcase %}
+  {% endfor %}
+
+  {% assign qualifying_order_ids = qualifying_order_ids | uniq %}
+  {% assign order_ids_that_already_have_tags = order_ids_that_already_have_tags | uniq %}
+
+  {% for order_id in qualifying_order_ids %}
+    {% unless order_ids_that_already_have_tags contains order_id %}
+      {% action "shopify" %}
+        mutation {
+          tagsAdd(
+            id: {{ order_id | json }}
+            tags: {{ options.order_tags_to_apply__required_array | json }}
+          ) {
+            userErrors {
+              field
+              message
+            }
+          }
+        }
+      {% endaction %}
+    {% endunless %}
+  {% endfor %}
+
+  {% for order_id in order_ids_that_already_have_tags %}
+    {% unless qualifying_order_ids contains order_id %}
+      {% action "shopify" %}
+        mutation {
+          tagsRemove(
+            id: {{ order_id | json }}
+            tags: {{ options.order_tags_to_apply__required_array | json }}
+          ) {
+            userErrors {
+              field
+              message
+            }
+          }
+        }
+      {% endaction %}
+    {% endunless %}
+  {% endfor %}
+{% endif %}
+
+```
+
+## High-Level Overview
+
+Source file containing 324 lines of code.
+
+## Detailed Analysis
+
+Detailed analysis varies by file type. See source code above for full content.
+
+## Key Components
+
+See detailed analysis above for component breakdown.
+
+## Usage and Examples
+
+Usage depends on the project context. See related files for integration examples.
+
+## Dependencies and Related Files
+
+No explicit dependencies detected.
+
+## Security and Performance Notes
+
+No obvious security concerns detected in automated scan.
+
+## Testing and Validation
+
+Testing should be performed according to project standards.

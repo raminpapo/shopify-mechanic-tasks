@@ -1,0 +1,153 @@
+# script.liquid
+
+## File Metadata
+
+- **Path**: `docs/capture-order-payment-upon-fulfillment/script.liquid`
+- **Type**: Liquid Template
+- **Size**: 3017 bytes (112 lines, ~266 words)
+- **Last Modified**: 2025-11-18T08:15:27.000Z
+
+## Original Source
+
+```liquid
+{% capture query %}
+  query {
+    order(id: {{ order.admin_graphql_api_id | json }}) {
+      id
+      name
+      displayFinancialStatus
+      currentTotalPriceSet {
+        presentmentMoney {
+          amount
+        }
+      }
+      transactions(capturable: true) {
+        id
+        kind
+        totalUnsettledSet {
+          presentmentMoney {
+            amount
+            currencyCode
+          }
+        }
+      }
+    }
+  }
+{% endcapture %}
+
+{% assign result = query | shopify %}
+
+{% if event.preview %}
+  {% capture result_json %}
+    {
+      "data": {
+        "order": {
+          "id": "gid://shopify/Order/1234567890",
+          "name": "#SAMPLE",
+          "displayFinancialStatus": "AUTHORIZED",
+          "currentTotalPriceSet": {
+            "presentmentMoney": {
+              "amount": "23.45"
+            }
+          },
+          "transactions": [
+            {
+              "id": "gid://shopify/OrderTransaction/1234567890",
+              "kind": "AUTHORIZATION",
+              "totalUnsettledSet": {
+                "presentmentMoney": {
+                  "amount": "20.00",
+                  "currencyCode": "USD"
+                }
+              }
+            },
+            {
+              "id": "gid://shopify/OrderTransaction/2345678901",
+              "kind": "AUTHORIZATION",
+              "totalUnsettledSet": {
+                "presentmentMoney": {
+                  "amount": "10.00",
+                  "currencyCode": "USD"
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  {% endcapture %}
+
+  {% assign result = result_json | parse_json %}
+{% endif %}
+
+{% assign order = result.data.order %}
+{% assign left_to_capture = order.currentTotalPriceSet.presentmentMoney.amount | times: 1.0 %}
+
+{% if order.displayFinancialStatus == "AUTHORIZED" or order.displayFinancialStatus == "PARTIALLY_PAID" %}
+  {% assign authorized_transactions = order.transactions | where: "kind", "AUTHORIZATION" %}
+
+  {% for transaction in authorized_transactions %}
+    {% assign unsettled_amount = transaction.totalUnsettledSet.presentmentMoney.amount | times: 1.0 %}
+    {% assign amount_to_capture = unsettled_amount | at_most: left_to_capture %}
+
+    {% if amount_to_capture > 0 %}
+      {% assign left_to_capture = left_to_capture | minus: amount_to_capture %}
+      
+      {% action "shopify" %}
+        mutation {
+          orderCapture(
+            input: {
+              id: {{ order.id | json }}
+              parentTransactionId: {{ transaction.id | json }}
+              amount: {{ amount_to_capture | json }}
+              currency: {{ transaction.totalUnsettledSet.presentmentMoney.currencyCode }}
+            }
+          ) {
+            transaction {
+              id
+              status
+              parentTransaction {
+                id
+                kind
+              }
+            }
+            userErrors {
+              field
+              message
+            }
+          }
+        }
+      {% endaction %}
+    {% endif %}
+  {% endfor %}
+{% endif %}
+
+```
+
+## High-Level Overview
+
+Source file containing 112 lines of code.
+
+## Detailed Analysis
+
+Detailed analysis varies by file type. See source code above for full content.
+
+## Key Components
+
+See detailed analysis above for component breakdown.
+
+## Usage and Examples
+
+Usage depends on the project context. See related files for integration examples.
+
+## Dependencies and Related Files
+
+No explicit dependencies detected.
+
+## Security and Performance Notes
+
+No obvious security concerns detected in automated scan.
+
+## Testing and Validation
+
+Testing should be performed according to project standards.

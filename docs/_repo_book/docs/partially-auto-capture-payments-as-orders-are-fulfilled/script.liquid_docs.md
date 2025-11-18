@@ -1,0 +1,233 @@
+# script.liquid
+
+## File Metadata
+
+- **Path**: `docs/partially-auto-capture-payments-as-orders-are-fulfilled/script.liquid`
+- **Type**: Liquid Template
+- **Size**: 5542 bytes (192 lines, ~524 words)
+- **Last Modified**: 2025-11-18T08:15:27.000Z
+
+## Original Source
+
+```liquid
+{% assign payment_gateway_names = options.payment_gateway_names__array_required %}
+
+{% if event.preview %}
+  {% assign order = hash %}
+  {% assign order["admin_graphql_api_id"] = "gid://shopify/Order/1234567890" %}
+  {% assign order["financial_status"] = "partially_paid" %}
+{% endif %}
+
+{% if order.financial_status != "authorized" and order.financial_status != "partially_paid" %}
+  {% log "Order is not either authorized or partially_paid." %}
+
+{% else %}
+  {% capture query %}
+    query {
+      order(id: {{ order.admin_graphql_api_id | json }}) {
+        id
+        paymentGatewayNames
+        transactions(capturable: true) {
+          id
+          amountSet {
+            presentmentMoney {
+              amount
+              currencyCode
+            }
+          }
+        }
+        totalPriceSet {
+          presentmentMoney {
+            amount
+          }
+        }
+        subtotalPriceSet {
+          presentmentMoney {
+            amount
+          }
+        }
+        totalCapturableSet {
+          presentmentMoney {
+            amount
+          }
+        }
+        fulfillments {
+          name
+          fulfillmentLineItems(first: 250) {
+            pageInfo {
+              hasNextPage
+            }
+            nodes {
+              discountedTotalSet {
+                presentmentMoney {
+                  amount
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  {% endcapture %}
+
+  {% assign result = query | shopify %}
+
+  {% if event.preview %}
+    {% capture result_json %}
+      {
+        "data": {
+          "order": {
+            "paymentGatewayNames": [
+              {{ payment_gateway_names.first | json }}
+            ],
+            "transactions": [
+              {
+                "id": "gid://shopify/OrderTransaction/1234567890",
+                "amountSet": {
+                  "presentmentMoney": {
+                    "amount": "16.99",
+                    "currencyCode": "USD"
+                  }
+                }
+              }
+            ],
+            "totalPriceSet": {
+              "presentmentMoney": {
+                "amount": "16.99"
+              }
+            },
+            "subtotalPriceSet": {
+              "presentmentMoney": {
+                "amount": "10.0"
+              }
+            },
+            "totalCapturableSet": {
+              "presentmentMoney": {
+                "amount": "16.54"
+              }
+            },
+            "fulfillments": [
+              {
+                "name": "#1234-F1",
+                "fulfillmentLineItems": {
+                  "nodes": [
+                    {
+                      "discountedTotalSet": {
+                        "presentmentMoney": {
+                          "amount": "5.0"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      }
+    {% endcapture %}
+
+    {% assign result = result_json | parse_json %}
+  {% endif %}
+
+  {% assign order = result.data.order %}
+
+  {% unless order.paymentGatewayNames.size == 1 and payment_gateway_names contains order.paymentGatewayNames.first %}
+    {% log
+      message: "This order did not use one of the configured gateways or there are multiple gateways on the order; skipping.",
+      configured_payment_gateway_names: payment_gateway_names,
+      order: order
+    %}
+    {% break %}
+  {% endunless %}
+
+  {% assign total = order.totalPriceSet.presentmentMoney.amount | times: 1.0 %}
+  {% assign total_captured = total | minus: order.totalCapturableSet.presentmentMoney.amount %}
+  {% assign subtotal = order.subtotalPriceSet.presentmentMoney.amount | times: 1.0 %}
+  {% assign subtotal_fulfilled = 0.0 %}
+
+  {% for fulfillment in order.fulfillments %}
+    {% if fulfillment.fulfillmentLineItems.pageInfo.hasNextPage %}
+      {% error "This order has a fulfillment with more than 250 line items in it. This is not supported by this task." %}
+      {% break %}
+    {% endif %}
+
+    {% for fulfillment_line_item in fulfillment.fulfillmentLineItems.nodes %}
+      {% assign subtotal_fulfilled = subtotal_fulfilled | plus: fulfillment_line_item.discountedTotalSet.presentmentMoney.amount %}
+    {% endfor %}
+  {% endfor %}
+
+  {% assign desired_total_captured = subtotal_fulfilled | divided_by: subtotal | times: total %}
+  {% assign amount_to_capture = desired_total_captured | minus: total_captured | times: 100 | round | divided_by: 100.0 %}
+  {% assign parent_transaction = order.transactions.first %}
+
+  {% log
+    total: total,
+    total_captured: total_captured,
+    subtotal: subtotal,
+    subtotal_fulfilled: subtotal_fulfilled,
+    desired_total_captured: desired_total_captured,
+    amount_to_capture: amount_to_capture,
+    parent_transaction: parent_transaction
+  %}
+
+  {% if order.capturable == false %}
+    {% log "This order is not capturable." %}
+
+  {% elsif amount_to_capture == 0 %}
+    {% log "Nothing to capture at this time." %}
+
+  {% else %}
+    {% action "shopify" %}
+      mutation {
+        orderCapture(
+          input: {
+            id: {{ order.id | json }}
+            parentTransactionId: {{ parent_transaction.id | json }}
+            amount: {{ amount_to_capture | append: "" | json }}
+            currency: {{ parent_transaction.amountSet.presentmentMoney.currencyCode }}
+          }
+        ) {
+          transaction {
+            id
+            status
+          }
+          userErrors {
+            field
+            message
+          }
+        }
+      }
+    {% endaction %}
+  {% endif %}
+{% endif %}
+
+```
+
+## High-Level Overview
+
+Source file containing 192 lines of code.
+
+## Detailed Analysis
+
+Detailed analysis varies by file type. See source code above for full content.
+
+## Key Components
+
+See detailed analysis above for component breakdown.
+
+## Usage and Examples
+
+Usage depends on the project context. See related files for integration examples.
+
+## Dependencies and Related Files
+
+No explicit dependencies detected.
+
+## Security and Performance Notes
+
+No obvious security concerns detected in automated scan.
+
+## Testing and Validation
+
+Testing should be performed according to project standards.

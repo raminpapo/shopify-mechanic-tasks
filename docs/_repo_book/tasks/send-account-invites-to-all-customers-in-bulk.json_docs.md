@@ -1,0 +1,79 @@
+# send-account-invites-to-all-customers-in-bulk.json
+
+## File Metadata
+
+- **Path**: `tasks/send-account-invites-to-all-customers-in-bulk.json`
+- **Type**: JSON
+- **Size**: 2808 bytes (27 lines, ~287 words)
+- **Last Modified**: 2025-11-18T08:15:27.000Z
+
+## Original Source
+
+```json
+{
+  "docs": "Use this task to send out account invitations to all the customers you already have on file, with the push of a button. Optionally, filter by customer tag.\n\nThis task sends the same Shopify-powered emails that are used when sending individual customer invitations ([see Shopify's documentation](https://help.shopify.com/en/manual/customers/customer-accounts#individual-invites)), and uses the same Shopify email template. A custom subject and message are not required, but will be included when specified.",
+  "halt_action_run_sequence_on_error": false,
+  "name": "Send account invites to all customers in bulk",
+  "online_store_javascript": null,
+  "options": {
+    "only_invite_customers_with_this_tag": "",
+    "custom_subject": "",
+    "custom_message__multiline": ""
+  },
+  "order_status_javascript": null,
+  "perform_action_runs_in_sequence": false,
+  "preview_event_definitions": [],
+  "script": "{% if event.topic == \"mechanic/user/trigger\" %}\n  {% assign query = \"state:DISABLED\" %}\n  {% if options.only_invite_customers_with_this_tag %}\n    {% assign query = query | append: \" AND \" | append: \"tag:\" | append: options.only_invite_customers_with_this_tag %}\n  {% endif %}\n\n  {% capture bulk_operation_query %}\n    query {\n      customers (query: {{ query | json }} ) {\n        edges {\n          node {\n            __typename\n            legacyResourceId\n          }\n        }\n      }\n    }\n  {% endcapture %}\n\n  {% action \"shopify\" %}\n    mutation {\n      bulkOperationRunQuery(\n        query: {{ bulk_operation_query | json }}\n      )\t{\n        bulkOperation {\n          id\n          status\n        }\n        userErrors {\n          field\n          message\n        }\n      }\n    }\n  {% endaction %}\n\n{% elsif event.topic == \"mechanic/shopify/bulk_operation\" %}\n  {% assign customers = bulkOperation.objects | where: \"__typename\", \"Customer\" %}\n  {% if event.preview %}\n    {% assign customers = array %}\n    {% assign customers[0] = hash %}\n    {% assign customers[0][\"legacyResourceId\"] = 12345 %}\n  {% endif %}  \n  {% for customer in customers %}\n\n    {% action \"shopify\" %}\n      [\n        \"post\",\n        \"/admin/customers/{{ customer.legacyResourceId }}/send_invite.json\",\n        {\n          \"customer_invite\": {\n            \"subject\": {{ options.custom_subject | json }},\n            \"custom_message\": {{ options.custom_message__multiline | json }}\n          }\n        }\n      ]\n    {% endaction %}\n  {% endfor %}\n{% endif %}\n\n\n",
+  "subscriptions": [
+    "mechanic/user/trigger",
+    "mechanic/shopify/bulk_operation"
+  ],
+  "subscriptions_template": "mechanic/user/trigger\nmechanic/shopify/bulk_operation",
+  "tags": [
+    "Account",
+    "Bulk",
+    "Customers",
+    "Invite"
+  ]
+}
+
+```
+
+## High-Level Overview
+
+This JSON file contains configuration data with 12 top-level keys. Name: "Send account invites to all customers in bulk". 
+
+## Detailed Analysis
+
+**JSON Structure:**
+
+- `docs`: string
+- `halt_action_run_sequence_on_error`: boolean
+- `name`: string
+- `online_store_javascript`: object
+- `options`: object
+- `order_status_javascript`: object
+- `perform_action_runs_in_sequence`: boolean
+- `preview_event_definitions`: Array
+- `script`: string
+- `subscriptions`: Array
+
+## Key Components
+
+See detailed analysis above for component breakdown.
+
+## Usage and Examples
+
+Usage depends on the project context. See related files for integration examples.
+
+## Dependencies and Related Files
+
+No explicit dependencies detected.
+
+## Security and Performance Notes
+
+No obvious security concerns detected in automated scan.
+
+## Testing and Validation
+
+Testing should be performed according to project standards.

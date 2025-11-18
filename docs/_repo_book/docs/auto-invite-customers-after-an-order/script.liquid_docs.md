@@ -1,0 +1,136 @@
+# script.liquid
+
+## File Metadata
+
+- **Path**: `docs/auto-invite-customers-after-an-order/script.liquid`
+- **Type**: Liquid Template
+- **Size**: 3726 bytes (95 lines, ~397 words)
+- **Last Modified**: 2025-11-18T08:15:27.000Z
+
+## Original Source
+
+```liquid
+{% comment %}
+  Establish option order:
+  {{ options.only_invite_if_the_customer_has_not_yet_been_invited__boolean }}
+  {{ options.only_invite_if_the_customer_has_this_tag }}
+  {{ options.only_invite_if_the_order_contains_a_product_with_this_tag }}
+  {{ options.custom_invitation_email_subject }}
+  {{ options.custom_invitation_email_message__multiline }}
+  {{ options.invitation_email_bcc__array }}
+{% endcomment %}
+
+{% if event.preview %}
+  {% assign order = hash %}
+  {% assign order["customer"] = hash %}
+  {% assign order["customer"]["state"] = "disabled" %}
+
+  {% if options.only_invite_if_the_customer_has_this_tag != blank %}
+    {% assign order["customer"]["tags"] = options.only_invite_if_the_customer_has_this_tag %}
+  {% endif %}
+
+  {% if options.only_invite_if_the_order_contains_a_product_with_this_tag != blank %}
+    {% capture line_items_json %}
+      [
+        {
+          "product": {
+            "tags": {{ options.only_invite_if_the_order_contains_a_product_with_this_tag | json }}
+          }
+        }
+      ]
+    {% endcapture %}
+    {% assign order["line_items"] = line_items_json | parse_json %}
+  {% endif %}
+{% endif %}
+
+{% assign customer_qualifies = true %}
+{% if order.customer == nil or order.customer.state == "enabled" %}
+  {% assign customer_qualifies = false %}
+{% elsif options.only_invite_if_the_customer_has_not_yet_been_invited__boolean and order.customer.state == "invited" %}
+  {% assign customer_qualifies = false %}
+{% elsif options.only_invite_if_the_customer_has_this_tag != blank %}
+  {% assign customer_tags = order.customer.tags | downcase | split: ", " %}
+  {% assign tag_to_match = options.only_invite_if_the_customer_has_this_tag | strip | downcase %}
+  {% unless customer_tags contains tag_to_match %}
+    {% assign customer_qualifies = false %}
+  {% endunless %}
+{% endif %}
+
+{% assign order_qualifies = false %}
+{% if customer_qualifies %}
+  {% if options.only_invite_if_the_order_contains_a_product_with_this_tag == blank %}
+    {% assign order_qualifies = true %}
+  {% else %}
+    {% for line_item in order.line_items %}
+      {% assign product_tags = line_item.product.tags | split: ", " %}
+      {% if product_tags contains options.only_invite_if_the_order_contains_a_product_with_this_tag %}
+        {% assign order_qualifies = true %}
+        {% break %}
+      {% endif %}
+    {% endfor %}
+  {% endif %}
+{% endif %}
+
+{% if order.customer == nil %}
+  {% log message: "Order does not have a customer; skipping invitation" %}
+{% elsif customer_qualifies == false %}
+  {% log message: "Customer does not qualify for an invitation", customer_state: order.customer.state, customer_tags: order.customer.tags %}
+{% elsif order_qualifies == false and options.only_invite_if_the_order_contains_a_product_with_this_tag != blank %}
+  {% log message: "No qualifying product found", required_product_tag: options.only_invite_if_the_order_contains_a_product_with_this_tag %}
+{% endif %} 
+
+{% if order_qualifies %}
+  {% assign customer_invite = hash %}
+
+  {% if options.custom_invitation_email_subject != blank %}
+    {% assign customer_invite["subject"] = options.custom_invitation_email_subject %}
+  {% endif %}
+
+  {% if options.custom_invitation_email_message__multiline != blank %}
+    {% assign customer_invite["custom_message"] = options.custom_invitation_email_message__multiline %}
+  {% endif %}
+
+  {% if options.invitation_email_bcc__array != blank %}
+    {% assign customer_invite["bcc"] = options.invitation_email_bcc__array %}
+  {% endif %}
+
+  {% action "shopify" %}
+    [
+      "post",
+      "/admin/customers/{{ order.customer.id | json }}/send_invite.json",
+      {
+        "customer_invite": {{ customer_invite | json }}
+      }
+    ]
+  {% endaction %}
+{% endif %}
+
+```
+
+## High-Level Overview
+
+Source file containing 95 lines of code.
+
+## Detailed Analysis
+
+Detailed analysis varies by file type. See source code above for full content.
+
+## Key Components
+
+See detailed analysis above for component breakdown.
+
+## Usage and Examples
+
+Usage depends on the project context. See related files for integration examples.
+
+## Dependencies and Related Files
+
+No explicit dependencies detected.
+
+## Security and Performance Notes
+
+No obvious security concerns detected in automated scan.
+
+## Testing and Validation
+
+Testing should be performed according to project standards.

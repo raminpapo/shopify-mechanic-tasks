@@ -1,0 +1,159 @@
+# script.liquid
+
+## File Metadata
+
+- **Path**: `docs/auto-tag-products-with-their-vendors/script.liquid`
+- **Type**: Liquid Template
+- **Size**: 2933 bytes (118 lines, ~377 words)
+- **Last Modified**: 2025-11-18T08:15:27.000Z
+
+## Original Source
+
+```liquid
+{% assign vendor_tag_prefix = options.apply_this_prefix_to_vendor_tags %}
+
+{% if event.topic == "mechanic/user/trigger" %}
+  {% assign cursor = nil %}
+  {% assign products = array %}
+
+  {% for n in (0..100) %}
+    {% capture query %}
+      query {
+        products(
+          first: 250
+          after: {{ cursor | json }}
+        ) {
+          pageInfo {
+            hasNextPage
+          }
+          edges {
+            cursor
+            node {
+              id
+              tags
+              vendor
+            }
+          }
+        }
+      }
+    {% endcapture %}
+
+    {% assign result = query | shopify %}
+
+    {% assign products_result = result.data.products.edges | map: "node" | where: "vendor" %}
+    {% assign products = products | concat: products_result %}
+
+    {% if result.data.products.pageInfo.hasNextPage %}
+      {% assign cursor = result.data.products.edges.last.cursor %}
+    {% else %}
+      {% break %}
+    {% endif %}
+  {% endfor %}
+
+{% elsif event.topic contains "shopify/products/" %}
+  {% if product.vendor == blank %}
+    {% break %}
+  {% endif %}
+
+  {% assign graphql_product = hash %}
+  {% assign graphql_product["id"] = product.admin_graphql_api_id %}
+  {% assign graphql_product["tags"] = product.tags | split: ", " %}
+  {% assign graphql_product["vendor"] = product.vendor %}
+
+  {% assign products = array %}
+  {% assign products[0] = graphql_product %}
+{% endif %}
+
+{% if event.preview %}
+  {% capture products_json %}
+    [
+      {
+        "id": "gid://shopify/Product/1234567890",
+        "vendor": "ACME"
+      }
+    ]
+  {% endcapture %}
+
+  {% assign products = products_json | parse_json %}
+{% endif %}
+
+{% for product in products %}
+  {% assign tags_to_remove = array %}
+  {% assign vendor_tag = product.vendor %}
+
+  {% if vendor_tag_prefix != blank %}
+    {% assign vendor_tag = vendor_tag | prepend: vendor_tag_prefix %}
+
+    {% for tag in product.tags %}
+      {% if tag contains vendor_tag_prefix and tag != vendor_tag %}
+        {% assign trimmed_tag = tag | slice: 0, vendor_tag_prefix.size %}
+        
+        {% if trimmed_tag == vendor_tag_prefix %}
+          {% assign tags_to_remove = tags_to_remove | push: tag %}
+        {% endif %}
+      {% endif %}
+    {% endfor %}
+
+    {% if tags_to_remove != blank %}
+      {% action "shopify" %}
+        mutation {
+          tagsRemove(
+            id: {{ product.id | json }}
+            tags: {{ tags_to_remove | json }}
+          ) {
+            userErrors {
+              field
+              message
+            }
+          }
+        }
+      {% endaction %}      
+    {% endif %}
+  {% endif %}
+
+  {% unless product.tags contains vendor_tag %}
+    {% action "shopify" %}
+      mutation {
+        tagsAdd(
+          id: {{ product.id | json }}
+          tags: {{ vendor_tag | json }}
+        ) {
+          userErrors {
+            field
+            message
+          }
+        }
+      }
+    {% endaction %}
+  {% endunless %}
+{% endfor %}
+
+```
+
+## High-Level Overview
+
+Source file containing 118 lines of code.
+
+## Detailed Analysis
+
+Detailed analysis varies by file type. See source code above for full content.
+
+## Key Components
+
+See detailed analysis above for component breakdown.
+
+## Usage and Examples
+
+Usage depends on the project context. See related files for integration examples.
+
+## Dependencies and Related Files
+
+No explicit dependencies detected.
+
+## Security and Performance Notes
+
+No obvious security concerns detected in automated scan.
+
+## Testing and Validation
+
+Testing should be performed according to project standards.

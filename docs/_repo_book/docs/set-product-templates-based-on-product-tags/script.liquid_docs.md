@@ -1,0 +1,154 @@
+# script.liquid
+
+## File Metadata
+
+- **Path**: `docs/set-product-templates-based-on-product-tags/script.liquid`
+- **Type**: Liquid Template
+- **Size**: 2963 bytes (113 lines, ~328 words)
+- **Last Modified**: 2025-11-18T08:15:27.000Z
+
+## Original Source
+
+```liquid
+{% assign products = array %}
+
+{% if event.topic == "mechanic/user/trigger" %}
+  {% capture bulk_operation_query %}
+    query {
+      products {
+        edges {
+          node {
+            __typename
+            id
+            tags
+            templateSuffix
+          }
+        }
+      }
+    }
+  {% endcapture %}
+
+  {% action "shopify" %}
+    mutation {
+      bulkOperationRunQuery(
+        query: {{ bulk_operation_query | json }}
+      ) {
+        bulkOperation {
+          id
+          status
+        }
+        userErrors {
+          field
+          message
+        }
+      }
+    }
+  {% endaction %}
+
+{% elsif event.topic contains "shopify/products/" or event.preview %}
+
+  {% capture query %}
+    query {
+      product(id: {{ product.admin_graphql_api_id | json }} ) {
+        id
+        tags
+        templateSuffix
+      }
+    }
+  {% endcapture %}
+
+  {% assign result = query | shopify %}
+
+    {% if event.preview %}
+      {% capture result_json %}
+        {
+          "data": {
+            "product": {
+              "id": "gid://shopify/Product/4354268561469",
+              "tags": ["123", {{ options.product_tags_and_template_suffixes__keyval_required.first.first | json }}],
+              "template_suffix": {{ options.product_tags_and_template_suffixes__keyval_required.first.last | json }}
+            }
+          }
+        }
+      {% endcapture %}
+
+      {% assign result = result_json | parse_json %}
+    {% endif %}  
+
+  {% assign products[0] = result.data.product %}
+
+{% elsif event.topic == "mechanic/shopify/bulk_operation" %}
+  {% assign products = bulkOperation.objects %}
+{% endif %}
+
+{% for product in products %}
+  {% assign product_qualifies_for_update = false %}
+  {% assign product_template_suffix_to_apply = nil %}
+
+  {% for keyval in options.product_tags_and_template_suffixes__keyval_required %}
+    {% assign product_tag_to_check = keyval[0] %}
+    {% assign product_template_to_apply = keyval[1] %}
+
+    {% if product.tags contains product_tag_to_check %}
+      {% assign product_template_suffix_to_apply = product_template_to_apply %}
+      {% break %}
+    {% endif %}
+  {% endfor %}
+
+  {% comment %} Allow setting to template to blank{% endcomment %}
+  {% if product_template_suffix_to_apply == blank and product.templateSuffix != blank %}
+    {% assign product_qualifies_for_update = true %}
+  {% comment %} Make sure the template is not the right one already {% endcomment %}  
+  {% elsif product_template_suffix_to_apply != product.templateSuffix %}
+    {% assign product_qualifies_for_update = true %}
+  {% endif %}  
+
+  {% if product_qualifies_for_update %}
+    {% action "shopify" %}
+      mutation {
+        productUpdate(
+          input: {
+            id: {{ product.id | json }}
+            templateSuffix: {{ product_template_suffix_to_apply | json }}
+          }
+        ) {
+          userErrors {
+            field
+            message
+          }
+        }
+      }
+    {% endaction %}  
+  {% endif %}
+
+{% endfor %}
+
+```
+
+## High-Level Overview
+
+Source file containing 113 lines of code.
+
+## Detailed Analysis
+
+Detailed analysis varies by file type. See source code above for full content.
+
+## Key Components
+
+See detailed analysis above for component breakdown.
+
+## Usage and Examples
+
+Usage depends on the project context. See related files for integration examples.
+
+## Dependencies and Related Files
+
+No explicit dependencies detected.
+
+## Security and Performance Notes
+
+No obvious security concerns detected in automated scan.
+
+## Testing and Validation
+
+Testing should be performed according to project standards.

@@ -1,0 +1,229 @@
+# script.liquid
+
+## File Metadata
+
+- **Path**: `docs/auto-tag-customers-that-accept-marketing/script.liquid`
+- **Type**: Liquid Template
+- **Size**: 5074 bytes (188 lines, ~457 words)
+- **Last Modified**: 2025-11-18T08:15:27.000Z
+
+## Original Source
+
+```liquid
+{% comment %}
+  Options ordering:
+  {{ options.customer_tag_to_add__required }}
+  {{ options.only_tag_confirmed_opt_ins__boolean }}
+  {{ options.tag_both_single_and_confirmed_opt_ins__boolean }}
+{% endcomment %}
+
+{% if options.only_tag_confirmed_opt_ins__boolean and options.tag_both_single_and_confirmed_opt_ins__boolean %}
+  {% error "Choose either 'Only tag confirmed opt-ins' and 'Tag single and confirmed opt-ins', or neither, but not both" %}
+{% endif %}
+
+{% assign customers = array %}
+
+{% if event.topic contains "shopify/customers/" %}
+  {% capture query %}
+    query {
+      customer(id: {{ customer.admin_graphql_api_id | json }}) {
+        id
+        tags
+        email
+        emailMarketingConsent {
+          consentUpdatedAt
+          marketingState
+          marketingOptInLevel
+        }
+      }
+    }
+  {% endcapture %}
+
+  {% assign result = query | shopify %}
+  {% assign customers[0] = result.data.customer %}
+
+{% elsif event.topic == "mechanic/user/trigger" %}
+  {% capture bulk_operation_query %}
+    query {
+      customers {
+        edges {
+          node {
+            __typename
+            id
+            tags
+            email
+            emailMarketingConsent {
+              consentUpdatedAt
+              marketingState
+              marketingOptInLevel
+            }
+          }
+        }
+      }
+    }
+  {% endcapture %}
+
+  {% action "shopify" %}
+    mutation {
+      bulkOperationRunQuery(
+        query: {{ bulk_operation_query | json }}
+      ) {
+        bulkOperation {
+          id
+          status
+        }
+        userErrors {
+          field
+          message
+        }
+      }
+    }
+  {% endaction %}
+
+{% elsif event.topic == "mechanic/shopify/bulk_operation" %}
+  {% assign customers = bulkOperation.objects | where: "__typename", "Customer" %}
+{% endif %}
+
+{% if event.preview %}
+  {% capture customers_json %}
+    [
+      {
+        "id": "gid://shopify/Customer/1234567890",
+        "tags": [],
+        "emailMarketingConsent": {
+          "marketingState": "SUBSCRIBED",
+          "marketingOptInLevel": "SINGLE_OPT_IN"
+        }
+      },
+      {
+        "id": "gid://shopify/Customer/2345678901",
+        "tags": [{{ options.customer_tag_to_add__required | json }}],
+        "emailMarketingConsent": {
+          "marketingState": "NOT_SUBSCRIBED",
+          "marketingOptInLevel": null
+        }
+      },
+      {
+        "id": "gid://shopify/Customer/3456789012",
+        "tags": [{{ options.customer_tag_to_add__required | json }}],
+        "emailMarketingConsent": {
+          "marketingState": "SUBSCRIBED",
+          "marketingOptInLevel": "SINGLE_OPT_IN"
+        }
+      },
+      {
+        "id": "gid://shopify/Customer/4567890123",
+        "tags": [],
+        "emailMarketingConsent": {
+          "marketingState": "SUBSCRIBED",
+          "marketingOptInLevel": "CONFIRMED_OPT_IN"
+        }
+      }
+    ]
+  {% endcapture %}
+
+  {% assign customers = customers_json | parse_json %}
+{% endif %}
+
+{% for customer in customers %}
+  {% assign qualifies_for_tag = false %}
+
+  {% if options.only_tag_confirmed_opt_ins__boolean %}
+    {% if customer.emailMarketingConsent.marketingOptInLevel == "CONFIRMED_OPT_IN" %}
+      {% assign qualifies_for_tag = true %}
+    {% endif %}
+
+  {% elsif options.tag_both_single_and_confirmed_opt_ins__boolean %}
+    {% if customer.emailMarketingConsent.marketingOptInLevel == "CONFIRMED_OPT_IN" or customer.emailMarketingConsent.marketingOptInLevel == "SINGLE_OPT_IN" %}
+      {% assign qualifies_for_tag = true %}
+    {% endif %}
+
+  {% elsif customer.emailMarketingConsent.marketingState == "SUBSCRIBED" %}
+    {% assign qualifies_for_tag = true %}
+  {% endif %}
+
+  {% if qualifies_for_tag %}
+    {% unless customer.tags contains options.customer_tag_to_add__required %}
+      {% action "shopify" %}
+        mutation {
+          tagsAdd(
+            id: {{ customer.id | json }}
+            tags: {{ options.customer_tag_to_add__required | json }}
+          ) {
+            node {
+              ... on Customer {
+                email
+                tags_after_add: tags
+                emailMarketingConsent {
+                  consentUpdatedAt
+                  marketingState
+                  marketingOptInLevel
+                }
+              }
+            }
+            userErrors {
+              field
+              message
+            }
+          }
+        }
+      {% endaction %}
+    {% endunless %}
+
+  {% elsif customer.tags contains options.customer_tag_to_add__required %}
+    {% action "shopify" %}
+      mutation {
+        tagsRemove(
+          id: {{ customer.id | json }}
+          tags: {{ options.customer_tag_to_add__required | json }}
+        ) {
+          node {
+            ... on Customer {
+              email
+              tags_after_remove: tags
+              emailMarketingConsent {
+                consentUpdatedAt
+                marketingState
+                marketingOptInLevel
+              }
+            }
+          }
+          userErrors {
+            field
+            message
+          }
+        }
+      }
+    {% endaction %}
+  {% endif %}
+{% endfor %}
+
+```
+
+## High-Level Overview
+
+Source file containing 188 lines of code.
+
+## Detailed Analysis
+
+Detailed analysis varies by file type. See source code above for full content.
+
+## Key Components
+
+See detailed analysis above for component breakdown.
+
+## Usage and Examples
+
+Usage depends on the project context. See related files for integration examples.
+
+## Dependencies and Related Files
+
+No explicit dependencies detected.
+
+## Security and Performance Notes
+
+No obvious security concerns detected in automated scan.
+
+## Testing and Validation
+
+Testing should be performed according to project standards.

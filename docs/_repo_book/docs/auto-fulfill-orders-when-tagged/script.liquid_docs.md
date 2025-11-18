@@ -1,0 +1,149 @@
+# script.liquid
+
+## File Metadata
+
+- **Path**: `docs/auto-fulfill-orders-when-tagged/script.liquid`
+- **Type**: Liquid Template
+- **Size**: 3009 bytes (108 lines, ~296 words)
+- **Last Modified**: 2025-11-18T08:15:27.000Z
+
+## Original Source
+
+```liquid
+{% capture query %}
+  query {
+    order(id: {{ order.admin_graphql_api_id | json }}) {
+      id
+      tags
+      fulfillmentOrders(
+        first: 20
+        query: "status:open"
+      ) {
+        nodes {
+          id
+          assignedLocation {
+            name
+          }
+          deliveryMethod {
+            methodType
+          }
+        }
+      }
+    }
+  }
+{% endcapture %}
+
+{% assign result = query | shopify %}
+
+{% if event.preview %}
+  {% capture result_json %}
+    {
+      "data": {
+        "order": {
+          "id": "gid://shopify/Order/1234567890",
+          "tags": {{ options.order_tag_to_watch_for__required | json }},
+          "fulfillmentOrders": {
+            "nodes": [
+              {
+                "id": "gid://shopify/FulfillmentOrder/1234567890",
+                "assignedLocation": {
+                  "name": "ACME Warehouse"
+                },
+                "deliveryMethod": {
+                  "methodType": "SHIPPING"
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  {% endcapture %}
+
+  {% assign result = result_json | parse_json %}
+{% endif %}
+
+{% assign order = result.data.order %}
+{% assign fulfillment_orders = order.fulfillmentOrders.nodes %}
+
+{% if fulfillment_orders != blank and order.tags contains options.order_tag_to_watch_for__required %}
+  {% if options.ignore_if_this_order_tag_is_found != blank and order.tags contains options.ignore_if_this_order_tag_is_found %}
+    {% log message: "Order had the tag to watch for, but it also had the ignore tag. Skipping.", order_tags: order.tags, task_options: options %}
+    {% break %}
+  {% endif %}
+
+  {% comment %}
+    Note: fulfillments cannot be created with fulfillment orders at different locations or delivery types; so separate them out
+  {% endcomment %}
+
+  {% assign fulfillment_order_ids_by_location_and_type = hash %}
+
+  {% for fulfillment_order in fulfillment_orders %}
+    {% assign location_and_type
+      = fulfillment_order.assignedLocation.name
+      | append: "|"
+      | append: fulfillment_order.deliveryMethod.methodType
+    %}
+    {% assign fulfillment_order_ids_by_location_and_type[location_and_type]
+      = fulfillment_order_ids_by_location_and_type[location_and_type]
+      | default: array
+      | push: fulfillment_order.id
+    %}
+  {% endfor %}
+
+  {% for keyval in fulfillment_order_ids_by_location_and_type %}
+    {% action "shopify" %}
+      mutation {
+        fulfillmentCreateV2(
+          fulfillment: {
+            lineItemsByFulfillmentOrder: [
+              {% for fulfillment_order_id in keyval[1] %}
+                { fulfillmentOrderId: {{ fulfillment_order_id | json }} }
+              {% endfor %}
+            ]
+            notifyCustomer: {{ options.notify_customer_on_fulfillment__boolean | json }}
+          }
+        ) {
+          fulfillment {
+            id
+            status
+          }
+          userErrors {
+            field
+            message
+          }
+        }
+      }
+    {% endaction %}
+  {% endfor %}
+{% endif %}
+
+```
+
+## High-Level Overview
+
+Source file containing 108 lines of code.
+
+## Detailed Analysis
+
+Detailed analysis varies by file type. See source code above for full content.
+
+## Key Components
+
+See detailed analysis above for component breakdown.
+
+## Usage and Examples
+
+Usage depends on the project context. See related files for integration examples.
+
+## Dependencies and Related Files
+
+No explicit dependencies detected.
+
+## Security and Performance Notes
+
+No obvious security concerns detected in automated scan.
+
+## Testing and Validation
+
+Testing should be performed according to project standards.

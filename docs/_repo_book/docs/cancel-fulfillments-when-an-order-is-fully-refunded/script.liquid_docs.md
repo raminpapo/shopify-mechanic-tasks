@@ -1,0 +1,189 @@
+# script.liquid
+
+## File Metadata
+
+- **Path**: `docs/cancel-fulfillments-when-an-order-is-fully-refunded/script.liquid`
+- **Type**: Liquid Template
+- **Size**: 3893 bytes (148 lines, ~378 words)
+- **Last Modified**: 2025-11-18T08:15:27.000Z
+
+## Original Source
+
+```liquid
+{% assign fulfillment_statuses_to_cancel = array %}
+
+{% if options.cancel_pending_fulfillments__boolean %}
+  {% assign fulfillment_statuses_to_cancel = fulfillment_statuses_to_cancel | push: "PENDING" %}
+{% endif %}
+
+{% if options.cancel_open_fulfillments__boolean %}
+  {% assign fulfillment_statuses_to_cancel = fulfillment_statuses_to_cancel | push: "OPEN" %}
+{% endif %}
+
+{% if options.cancel_successful_fulfillments__boolean %}
+  {% assign fulfillment_statuses_to_cancel = fulfillment_statuses_to_cancel | push: "SUCCESS" %}
+{% endif %}
+
+{% if fulfillment_statuses_to_cancel == blank %}
+  {% error "Please select at least one fulfillment status for cancellation" %}
+
+{% elsif event.preview %}
+  {% action "shopify" %}
+    mutation {
+      fulfillmentCancel(id: "gid://shopify/Fulfillment/1234567890") {
+        fulfillment {
+          id
+          status
+        }
+        userErrors {
+          field
+          message
+        }
+      }
+    }
+  {% endaction %}
+
+{% elsif event.topic == "mechanic/user/trigger" %}
+  {% assign cursor = nil %}
+  {% assign orders = array %}
+
+  {% for n in (1..100) %}
+    {% capture query %}
+      query {
+        orders(
+          first: 250
+          after: {{ cursor | json }}
+          query: "financial_status:refunded"
+        ) {
+          pageInfo {
+            hasNextPage
+            endCursor
+          }
+          nodes {
+            id
+            name
+            fulfillments {
+              id
+              status
+            }
+          }
+        }
+      }
+    {% endcapture %}
+
+    {% assign result = query | shopify %}
+
+    {% if event.preview %}
+      {% capture result_json %}
+        {
+          "data": {
+            "orders": {
+              "nodes": [
+                {
+                  "id": "gid://shopify/Order/1234567890",
+                  "fulfillments": [
+                    {
+                      "id": "gid://shopify/Fulfillment/1234567890",
+                      "status": "PENDING"
+                    },
+                    {
+                      "id": "gid://shopify/Fulfillment/2345678901",
+                      "status": "OPEN"
+                    },
+                    {
+                      "id": "gid://shopify/Fulfillment/3456789012",
+                      "status": "SUCCESS"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      {% endcapture %}
+
+      {% assign result = result_json | parse_json %}
+    {% endif %}
+
+    {% assign orders = orders | concat: result.data.orders.nodes %}
+
+    {% if result.data.orders.pageInfo.hasNextPage %}
+      {% assign cursor = result.data.orders.pageInfo.endCursor %}
+    {% else %}
+      {% break %}
+    {% endif %}
+  {% endfor %}
+
+  {% for order in orders %}
+    {% for fulfillment in order.fulfillments %}
+      {% if fulfillment_statuses_to_cancel contains fulfillment.status %}
+        {% action "shopify" %}
+          mutation {
+            fulfillmentCancel(id: {{ fulfillment.id | json }}) {
+              fulfillment {
+                name
+                status
+              }
+              userErrors {
+                field
+                message
+              }
+            }
+          }
+        {% endaction %}
+      {% endif %}
+    {% endfor %}
+  {% endfor %}
+
+{% elsif refund.order.financial_status == "refunded" %}
+  {% for fulfillment in refund.order.fulfillments %}
+    {% assign fulfillment_status = fulfillment.status | upcase %}
+
+    {% if fulfillment_statuses_to_cancel contains fulfillment_status %}
+      {% action "shopify" %}
+        mutation {
+          fulfillmentCancel(id: {{ fulfillment.admin_graphql_api_id | json }}) {
+            fulfillment {
+              name
+              status
+            }
+            userErrors {
+              field
+              message
+            }
+          }
+        }
+      {% endaction %}
+    {% endif %}
+  {% endfor %}
+{% endif %}
+
+```
+
+## High-Level Overview
+
+Source file containing 148 lines of code.
+
+## Detailed Analysis
+
+Detailed analysis varies by file type. See source code above for full content.
+
+## Key Components
+
+See detailed analysis above for component breakdown.
+
+## Usage and Examples
+
+Usage depends on the project context. See related files for integration examples.
+
+## Dependencies and Related Files
+
+No explicit dependencies detected.
+
+## Security and Performance Notes
+
+No obvious security concerns detected in automated scan.
+
+## Testing and Validation
+
+Testing should be performed according to project standards.

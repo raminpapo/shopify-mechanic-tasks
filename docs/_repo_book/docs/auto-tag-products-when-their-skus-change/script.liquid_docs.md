@@ -1,0 +1,247 @@
+# script.liquid
+
+## File Metadata
+
+- **Path**: `docs/auto-tag-products-when-their-skus-change/script.liquid`
+- **Type**: Liquid Template
+- **Size**: 6362 bytes (206 lines, ~696 words)
+- **Last Modified**: 2025-11-18T08:15:27.000Z
+
+## Original Source
+
+```liquid
+{% comment %}
+  An opinion about option order:
+
+  {{ options.variant_attribute_to_watch_for_changes__required }}
+  {{ options.tag_product_with_the_titles_of_each_variant_that_has_changed__boolean }}
+  {{ options.product_tag_to_add__required }}
+  {{ options.ignore_products_with_any_of_these_tags__array }}
+{% endcomment %}
+
+{% assign variant_attribute = options.variant_attribute_to_watch_for_changes__required %}
+
+{% assign valid_variant_attributes = "barcode,compare_at_price,grams,option1,option2,option3,price,sku,taxable" | split: "," %}
+
+{% unless valid_variant_attributes contains variant_attribute %}
+  {% capture message -%}
+    {{ variant_attribute | json }} is not a valid variant attribute. Choose one of these instead: {{ valid_variant_attributes | join: ", " }}
+  {%- endcapture %}
+  {% error message %}
+{% endunless %}
+
+{% assign metafield_key = "variant_ids_and_" | append: variant_attribute | append: "s" %}
+
+{% assign products_that_need_a_metafield_update = array %}
+
+{% if event.topic == "mechanic/user/trigger" %}
+  {% if event.preview %}
+    {% capture shop_json %}
+      {
+        "products": [
+          {
+            "variants": [
+              {
+                "id": 1234567890,
+                {{ variant_attribute | json }}: "OHHELLO"
+              },
+              {
+                "id": 2345678901,
+                {{ variant_attribute | json }}: "OHGOODBYE"
+              }
+            ]
+          }
+        ]
+      }
+    {% endcapture %}
+
+    {% assign shop = shop_json | parse_json %}
+  {% endif %}
+
+  {% assign products_that_need_a_metafield_update = shop.products %}
+{% elsif event.topic == "shopify/products/create" %}
+  {% assign products_that_need_a_metafield_update[0] = product %}
+{% elsif event.topic == "shopify/products/update" %}
+  {% if event.preview %}
+    {% capture product_json %}
+      {
+        "admin_graphql_api_id": "gid://shopify/Product/12346567890",
+        "variants": [
+          {
+            "id": 1234567890,
+            {{ variant_attribute | json }}: "OHHELLO",
+            "title": "OH / HELLO"
+          },
+          {
+            "id": 2345678901,
+            {{ variant_attribute | json }}: "OHGOODBYE",
+            "title": "OH / GOODBYE"
+          }
+        ],
+        "metafields": {
+          "mechanic": {
+            {{ metafield_key | json }}: {
+              "1234567890": "OHHELLOOOOOOOOOOOOOOOOO",
+              "2345678901": "OHGOODBYE"
+            }
+          }
+        }
+      }
+    {% endcapture %}
+
+    {% assign product = product_json | parse_json %}
+  {% endif %}
+
+  {% assign previous_variant_ids_and_values = product.metafields.mechanic[metafield_key] %}
+
+  {% if previous_variant_ids_and_values == nil %}
+    {% error %}
+      "Mechanic has not had an opportunty to store this product's previous variant values. Use the \"Run task\" button to re-scan your products. :)"
+    {% enderror %}
+  {% endif %}
+
+  {% assign product_qualifies = false %}
+
+  {% assign tags_to_add = array %}
+
+  {% unless options.tag_product_with_the_titles_of_each_variant_that_has_changed__boolean %}
+    {% assign tags_to_add[0] = options.product_tag_to_add__required %}
+  {% endunless %}
+
+  {% for variant in product.variants %}
+    {% assign variant_id_string = variant.id | append: "" %}
+    {% if previous_variant_ids_and_values[variant_id_string] != variant[variant_attribute] %}
+      {% assign product_qualifies = true %}
+
+      {% if options.tag_product_with_the_titles_of_each_variant_that_has_changed__boolean %}
+        {% if variant.title == "Default Title" %}
+          {% assign tags_to_add[tags_to_add.size] = options.product_tag_to_add__required %}
+        {% else %}
+          {% assign tags_to_add[tags_to_add.size] = options.product_tag_to_add__required | append: " " | append: variant.title %}
+        {% endif %}
+      {% endif %}
+    {% endif %}
+  {% endfor %}
+
+  {% if options.ignore_products_with_any_of_these_tags__array != empty %}
+    {% assign product_tags = product.tags | split: ", " %}
+    {% for product_tag in product_tags %}
+      {% if options.ignore_products_with_any_of_these_tags__array contains product_tag %}
+        {% log message: "Product is disqualified by tag", disqualifying_product_tag: product_tag %}
+        {% assign product_qualifies = false %}
+        {% break %}
+      {% endif %}
+    {% endfor %}
+  {% endif %}
+
+  {% if product_qualifies %}
+    {% action "shopify" %}
+      mutation {
+        tagsAdd(
+          id: {{ product.admin_graphql_api_id | json }}
+          tags: {{ tags_to_add | json }}
+        ) {
+          userErrors {
+            field
+            message
+          }
+        }
+      }
+    {% endaction %}
+
+    {% assign products_that_need_a_metafield_update[0] = product %}
+  {% endif %}
+{% endif %}
+
+{% assign metafields = array %}
+
+{% for product in products_that_need_a_metafield_update %}
+  {% assign metafield_value = hash %}
+  {% assign existing_metafield = product.metafields.mechanic | where: "key", metafield_key | first %}
+
+  {% for variant in product.variants %}
+    {% assign variant_id_string = variant.id | append: "" %}
+    {% assign metafield_value[variant_id_string] = variant[variant_attribute] %}
+  {% endfor %}
+
+  {% assign metafield_value_json = metafield_value | json %}
+
+  {% if existing_metafield.value == metafield_value_json %}
+    {% log message: "Product metafield is already up to date", product_id: product.id %}
+
+  {% else %}
+    {% capture metafield %}
+      {
+        ownerId: {{ product.admin_graphql_api_id | json }}
+        namespace: "mechanic"
+        key: {{ metafield_key | json }}
+        value: {{ metafield_value_json | json }}
+        type: "json"
+      }
+    {% endcapture %}
+
+    {% assign metafields = metafields | push: metafield %}
+  {% endif %}
+{% endfor %}
+
+{% assign groups_of_metafields = metafields | in_groups_of: 25, fill_with: false %}
+
+{% for group_of_metafields in groups_of_metafields %}
+  {% action "shopify" %}
+    mutation {
+      metafieldsSet(
+        metafields: [
+          {{ group_of_metafields | join: newline }}
+        ]
+      ) {
+        metafields {
+          id
+          namespace
+          key
+          type
+          value
+          owner {
+            ... on Product {
+              id
+            }
+          }
+        }
+        userErrors {
+          code
+          field
+          message
+        }
+      }
+    }
+  {% endaction %}
+{% endfor %}
+
+```
+
+## High-Level Overview
+
+Source file containing 206 lines of code.
+
+## Detailed Analysis
+
+Detailed analysis varies by file type. See source code above for full content.
+
+## Key Components
+
+See detailed analysis above for component breakdown.
+
+## Usage and Examples
+
+Usage depends on the project context. See related files for integration examples.
+
+## Dependencies and Related Files
+
+No explicit dependencies detected.
+
+## Security and Performance Notes
+
+No obvious security concerns detected in automated scan.
+
+## Testing and Validation
+
+Testing should be performed according to project standards.

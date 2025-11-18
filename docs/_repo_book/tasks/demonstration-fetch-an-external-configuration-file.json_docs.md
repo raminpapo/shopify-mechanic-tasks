@@ -1,0 +1,74 @@
+# demonstration-fetch-an-external-configuration-file.json
+
+## File Metadata
+
+- **Path**: `tasks/demonstration-fetch-an-external-configuration-file.json`
+- **Type**: JSON
+- **Size**: 2168 bytes (22 lines, ~219 words)
+- **Last Modified**: 2025-11-18T08:15:27.000Z
+
+## Original Source
+
+```json
+{
+  "docs": "This task script demonstrates using the \"http\" action to retrieve external data, using a GET request. It also demonstrates saving the retrieved data to the Mechanic cache, where it can be used for future task runs.\r\n\r\nLearn more about this technique: [Can I load data from external sources?](https://learn.mechanic.dev/techniques/working-with-external-apis)",
+  "halt_action_run_sequence_on_error": false,
+  "name": "Demonstration: Fetch an external configuration file",
+  "online_store_javascript": null,
+  "options": {
+    "save_data_to_cache__boolean": null
+  },
+  "order_status_javascript": null,
+  "perform_action_runs_in_sequence": false,
+  "script": "{% if event.topic == \"mechanic/user/trigger\" %}\n  {% action \"http\" %}\n    {\n      \"method\": \"get\",\n      \"url\": \"http://example.com/config.txt\"\n    }\n  {% endaction %}\n\n  {% if options.save_data_to_cache__boolean %}\n    {% comment %}\n      For details on reading from the cache, see\n      https://learn.mechanic.dev/platform/liquid/objects/cache\n    {% endcomment %}\n\n    {% log cached_config: cache.demonstration_config %}\n  {% endif %}\n{% elsif event.topic == \"mechanic/actions/perform\" %}\n  {% if event.preview %}\n    {% comment %}\n      For details on this technique, see\n      https://learn.mechanic.dev/core/tasks/previews\n    {% endcomment %}\n\n    {% capture action_json %}\n      {\n        \"type\": \"http\",\n        \"run\": {\n          \"result\": {\n            \"body\": \"sample config\"\n          }\n        }\n      }\n    {% endcapture %}\n\n    {% assign action = action_json | parse_json %}\n  {% endif %}\n\n  {% if action.type == \"http\" %}\n    {% assign config = action.run.result.body %}\n\n    {% log retrieved_config: config %}\n\n    {% if options.save_data_to_cache__boolean %}\n      {% action \"cache\", \"set\", \"demonstration_config\", config %}\n    {% endif %}\n  {% endif %}\n{% endif %}",
+  "subscriptions": [
+    "mechanic/user/trigger",
+    "mechanic/actions/perform"
+  ],
+  "subscriptions_template": "mechanic/user/trigger\nmechanic/actions/perform",
+  "tags": [
+    "Demonstration",
+    "External API"
+  ]
+}
+
+```
+
+## High-Level Overview
+
+This JSON file contains configuration data with 11 top-level keys. Name: "Demonstration: Fetch an external configuration file". 
+
+## Detailed Analysis
+
+**JSON Structure:**
+
+- `docs`: string
+- `halt_action_run_sequence_on_error`: boolean
+- `name`: string
+- `online_store_javascript`: object
+- `options`: object
+- `order_status_javascript`: object
+- `perform_action_runs_in_sequence`: boolean
+- `script`: string
+- `subscriptions`: Array
+- `subscriptions_template`: string
+
+## Key Components
+
+See detailed analysis above for component breakdown.
+
+## Usage and Examples
+
+Usage depends on the project context. See related files for integration examples.
+
+## Dependencies and Related Files
+
+No explicit dependencies detected.
+
+## Security and Performance Notes
+
+No obvious security concerns detected in automated scan.
+
+## Testing and Validation
+
+Testing should be performed according to project standards.

@@ -1,0 +1,75 @@
+# reset-negative-inventory-levels-to-zero-in-bulk.json
+
+## File Metadata
+
+- **Path**: `tasks/reset-negative-inventory-levels-to-zero-in-bulk.json`
+- **Type**: JSON
+- **Size**: 4579 bytes (23 lines, ~372 words)
+- **Last Modified**: 2025-11-18T08:15:27.000Z
+
+## Original Source
+
+```json
+{
+  "docs": "Super simple. Scans all inventory levels in your store, on demand, and brings the negative ones back up to zero. Optionally, configure this task to run nightly.",
+  "halt_action_run_sequence_on_error": false,
+  "name": "Reset negative inventory levels to zero in bulk",
+  "online_store_javascript": null,
+  "options": {
+    "run_daily_at_midnight__boolean": null
+  },
+  "order_status_javascript": null,
+  "perform_action_runs_in_sequence": false,
+  "preview_event_definitions": [],
+  "script": "{% if event.topic == \"mechanic/user/trigger\" or event.topic == \"mechanic/scheduler/daily\" %}\n  {% capture bulk_operation_query %}\n    query {\n      inventoryItems {\n        edges {\n          node {\n            __typename\n            id\n            inventoryLevels {\n              edges {\n                node {\n                  __typename\n                  id\n                  location {\n                    id\n                  }\n                  quantities(names: \"available\") {\n                    name\n                    quantity\n                  }\n                }\n              }\n            }\n          }\n        }\n      }\n    }\n  {% endcapture %}\n\n  {% action \"shopify\" %}\n    mutation {\n      bulkOperationRunQuery(\n        query: {{ bulk_operation_query | json }}\n      ) {\n        bulkOperation {\n          id\n          status\n        }\n        userErrors {\n          field\n          message\n        }\n      }\n    }\n  {% endaction %}\n\n{% elsif event.topic == \"mechanic/shopify/bulk_operation\" %}\n  {% if event.preview %}\n    {% capture bulkOperation_objects_jsonl %}\n      {\"__typename\":\"InventoryItem\",\"id\":\"gid:\\/\\/shopify\\/InventoryItem\\/1234567890\"}\n      {\"__typename\":\"InventoryLevel\",\"location\":{\"id\":\"gid:\\/\\/shopify\\/Location\\/1234567890\"},\"quantities\":[{\"name\":\"available\",\"quantity\":-5}],\"__parentId\":\"gid:\\/\\/shopify\\/InventoryItem\\/1234567890\"}\n    {% endcapture %}\n\n    {% assign bulkOperation = hash %}\n    {% assign bulkOperation[\"objects\"] = bulkOperation_objects_jsonl | parse_jsonl %}\n  {% endif %}\n\n  {% assign bulk_inventory_items = bulkOperation.objects | where: \"__typename\", \"InventoryItem\" %}\n  {% assign bulk_inventory_levels = bulkOperation.objects | where: \"__typename\", \"InventoryLevel\" %}\n\n  {% assign inventory_adjustments = array %}\n\n  {% for inventory_item in bulk_inventory_items %}\n    {% assign inventory_levels = bulk_inventory_levels | where: \"__parentId\", inventory_item.id %}\n\n    {% for inventory_level in inventory_levels %}\n      {% if inventory_level.quantities.first.quantity < 0 %}\n        {% assign inventory_adjustment = hash %}\n        {% assign inventory_adjustment[\"inventoryItemId\"] = inventory_item.id %}\n        {% assign inventory_adjustment[\"locationId\"] = inventory_level.location.id %}\n        {% assign inventory_adjustment[\"delta\"] = inventory_level.quantities.first.quantity | times: -1 %}\n        {% assign inventory_adjustments = inventory_adjustments | push: inventory_adjustment %}\n      {% endif %}\n    {% endfor %}\n  {% endfor %}\n\n  {% if inventory_adjustments != blank %}\n    {% assign groups_of_inventory_adjustments = inventory_adjustments | in_groups_of: 250, fill_with: false %}\n\n    {% for group_of_inventory_adjustments in groups_of_inventory_adjustments %}\n      {% action \"shopify\" %}\n        mutation {\n          inventoryAdjustQuantities(\n            input: {\n              reason: \"correction\"\n              name: \"available\"\n              changes: {{ group_of_inventory_adjustments | graphql_arguments }}\n            }\n          ) {\n            inventoryAdjustmentGroup {\n              reason\n              changes {\n                name\n                delta\n                quantityAfterChange\n                item {\n                  id\n                  sku\n                }\n                location {\n                  name\n                }\n              }\n            }\n            userErrors {\n              code\n              field\n              message\n            }\n          }\n        }\n      {% endaction %}\n    {% endfor %}\n  {% endif %}\n{% endif %}\n",
+  "subscriptions": [
+    "mechanic/user/trigger",
+    "mechanic/shopify/bulk_operation"
+  ],
+  "subscriptions_template": "mechanic/user/trigger\n{% if options.run_daily_at_midnight__boolean %}\n  mechanic/scheduler/daily\n{% endif %}\nmechanic/shopify/bulk_operation",
+  "tags": [
+    "Bulk",
+    "Inventory"
+  ]
+}
+
+```
+
+## High-Level Overview
+
+This JSON file contains configuration data with 12 top-level keys. Name: "Reset negative inventory levels to zero in bulk". 
+
+## Detailed Analysis
+
+**JSON Structure:**
+
+- `docs`: string
+- `halt_action_run_sequence_on_error`: boolean
+- `name`: string
+- `online_store_javascript`: object
+- `options`: object
+- `order_status_javascript`: object
+- `perform_action_runs_in_sequence`: boolean
+- `preview_event_definitions`: Array
+- `script`: string
+- `subscriptions`: Array
+
+## Key Components
+
+See detailed analysis above for component breakdown.
+
+## Usage and Examples
+
+Usage depends on the project context. See related files for integration examples.
+
+## Dependencies and Related Files
+
+No explicit dependencies detected.
+
+## Security and Performance Notes
+
+No obvious security concerns detected in automated scan.
+
+## Testing and Validation
+
+Testing should be performed according to project standards.

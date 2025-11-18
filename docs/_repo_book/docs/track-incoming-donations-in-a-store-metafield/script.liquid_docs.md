@@ -1,0 +1,203 @@
+# script.liquid
+
+## File Metadata
+
+- **Path**: `docs/track-incoming-donations-in-a-store-metafield/script.liquid`
+- **Type**: Liquid Template
+- **Size**: 4006 bytes (162 lines, ~451 words)
+- **Last Modified**: 2025-11-18T08:15:27.000Z
+
+## Original Source
+
+```liquid
+{% assign metafield_namespace = options.metafield_namespace__required %}
+{% assign metafield_key = options.metafield_key__required %}
+{% assign donation_product_handle = options.donation_product_handle__required %}
+
+{% capture query %}
+  query {
+    shop {
+      id
+      metafield(
+        namespace: {{ metafield_namespace | json }}
+        key: {{ metafield_key | json }}
+      ) {
+        value
+      }
+    }
+  }
+{% endcapture %}
+
+{% assign result = query | shopify %}
+
+{% if event.preview %}
+  {% capture result_json %}
+    {
+      "data": {
+        "shop": {
+          "id": "gid://shopify/Shop/1234567890",
+          "metafield": {
+            "value": "123.45"
+          }
+        }
+      }
+    }
+  {% endcapture %}
+
+  {% assign result = result_json | parse_json %}
+{% endif %}
+
+{% assign shop = result.data.shop %}
+
+{% assign metafield_donation_total = shop.metafield.value | times: 1 %}
+{% assign donation_total = 0 %}
+
+{% if event.topic == "mechanic/user/trigger" or event.topic contains "mechanic/scheduler/" %}
+  {% assign cursor = nil %}
+
+  {% for n in (0..10000) %}
+    {% capture query %}
+      query {
+        orders(
+          first: 10
+          after: {{ cursor | json }}
+          query: "financial_status:paid"
+        ) {
+          pageInfo {
+            hasNextPage
+          }
+          edges {
+            cursor
+            node {
+              id
+              lineItems(first: 25) {
+                edges {
+                  node {
+                    id
+                    product {
+                      handle
+                    }
+                    discountedUnitPriceSet {
+                      shopMoney {
+                        amount
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    {% endcapture %}
+
+    {% assign result = query | shopify %}
+
+    {% assign orders = result.data.orders.edges | map: "node" %}
+
+    {% for order in orders %}
+      {% assign line_items = order.lineItems.edges | map: "node" %}
+
+      {% for line_item in line_items %}
+        {% if line_item.product.handle != donation_product_handle %}
+          {% continue %}
+        {% endif %}
+
+        {% assign donation_total = donation_total | plus: line_item.discountedUnitPriceSet.shopMoney.amount %}
+      {% endfor %}
+    {% endfor %}
+
+    {% if result.data.orders.pageInfo.hasNextPage %}
+      {% assign cursor = result.data.orders.edges.last.cursor %}
+    {% else %}
+      {% break %}
+    {% endif %}
+  {% endfor %}
+
+{% elsif event.topic == "shopify/orders/create" or event.topic == "shopify/orders/paid" %}
+  {% assign donation_total = metafield_donation_total %}
+
+  {% if order.financial_status == "paid" %}
+    {% assign current_donation = 0 %}
+
+    {% for line_item in order.line_items %}
+      {% if line_item.product.handle != donation_product_handle %}
+        {% continue %}
+      {% endif %}
+
+      {% assign current_donation = current_donation | plus: line_item.price | minus: line_item.total_discount %}
+    {% endfor %}
+
+    {% if current_donation > 0 %}
+      {% assign donation_total = donation_total | plus: current_donation %}
+    {% endif %}
+  {% endif %}
+{% endif %}
+
+{% if donation_total != metafield_donation_total or event.preview %}
+  {% action "shopify" %}
+    mutation {
+      metafieldsSet(
+        metafields: [
+          {
+            ownerId: {{ shop.id | json }}
+            namespace: {{ metafield_namespace | json }}
+            key: {{ metafield_key | json }}
+            value: {{ donation_total | append: "" | json }}
+            type: "number_decimal"
+          }
+        ]
+      ) {
+        metafields {
+          id
+          namespace
+          key
+          type
+          value
+          owner {
+            ... on Shop {
+              id
+              name
+              myshopifyDomain
+            }
+          }
+        }
+        userErrors {
+          code
+          field
+          message
+        }
+      }
+    }
+  {% endaction %}
+{% endif %}
+
+```
+
+## High-Level Overview
+
+Source file containing 162 lines of code.
+
+## Detailed Analysis
+
+Detailed analysis varies by file type. See source code above for full content.
+
+## Key Components
+
+See detailed analysis above for component breakdown.
+
+## Usage and Examples
+
+Usage depends on the project context. See related files for integration examples.
+
+## Dependencies and Related Files
+
+No explicit dependencies detected.
+
+## Security and Performance Notes
+
+No obvious security concerns detected in automated scan.
+
+## Testing and Validation
+
+Testing should be performed according to project standards.

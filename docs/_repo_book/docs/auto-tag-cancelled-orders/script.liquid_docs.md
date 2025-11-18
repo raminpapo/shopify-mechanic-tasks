@@ -1,0 +1,102 @@
+# script.liquid
+
+## File Metadata
+
+- **Path**: `docs/auto-tag-cancelled-orders/script.liquid`
+- **Type**: Liquid Template
+- **Size**: 1662 bytes (61 lines, ~219 words)
+- **Last Modified**: 2025-11-18T08:15:27.000Z
+
+## Original Source
+
+```liquid
+{% assign orders = array %}
+
+{% if event.preview %}
+  {% assign orders[0] = '{"admin_graphql_api_id": "gid://shopify/Order/1234567890", "tags": ""}' | parse_json %}
+{% elsif event.topic contains "shopify/orders" %}
+  {% if order.cancelled_at != blank %}
+    {% assign orders[0] = order %}
+  {% endif %}
+{% elsif event.topic == "mechanic/user/trigger" %}
+  {% assign orders = shop.orders.any.cancelled %}
+{% endif %}
+
+{% for order in orders %}
+  {% assign order_tags = order.tags | split: ", " %}
+
+  {% assign tags_to_add = array %}
+  {% assign tags_to_remove = array %}
+
+  {% for tag in options.tags_to_add__array %}
+    {% unless order_tags contains tag %}
+      {% assign tags_to_add[tags_to_add.size] = tag %}
+    {% endunless %}
+  {% endfor %}
+
+  {% for tag in options.tags_to_remove__array %}
+    {% if order_tags contains tag %}
+      {% assign tags_to_remove[tags_to_remove.size] = tag %}
+    {% endif %}
+  {% endfor %}
+
+  {% if tags_to_add != empty or tags_to_remove != empty %}
+    {% action "shopify" %}
+      mutation {
+        {% if tags_to_add != empty %}
+          tagsAdd(
+            id: {{ order.admin_graphql_api_id | json }}
+            tags: {{ tags_to_add | json }}
+          ) {
+            userErrors {
+              field
+              message
+            }
+          }
+        {% endif %}
+
+        {% if tags_to_remove != empty %}
+          tagsRemove(
+            id: {{ order.admin_graphql_api_id | json }}
+            tags: {{ tags_to_remove | json }}
+          ) {
+            userErrors {
+              field
+              message
+            }
+          }
+        {% endif %}
+      }
+    {% endaction %}
+  {% endif %}
+{% endfor %}
+
+```
+
+## High-Level Overview
+
+Source file containing 61 lines of code.
+
+## Detailed Analysis
+
+Detailed analysis varies by file type. See source code above for full content.
+
+## Key Components
+
+See detailed analysis above for component breakdown.
+
+## Usage and Examples
+
+Usage depends on the project context. See related files for integration examples.
+
+## Dependencies and Related Files
+
+No explicit dependencies detected.
+
+## Security and Performance Notes
+
+No obvious security concerns detected in automated scan.
+
+## Testing and Validation
+
+Testing should be performed according to project standards.

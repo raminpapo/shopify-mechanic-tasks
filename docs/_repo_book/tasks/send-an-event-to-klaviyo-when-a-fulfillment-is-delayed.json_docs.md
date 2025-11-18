@@ -1,0 +1,81 @@
+# send-an-event-to-klaviyo-when-a-fulfillment-is-delayed.json
+
+## File Metadata
+
+- **Path**: `tasks/send-an-event-to-klaviyo-when-a-fulfillment-is-delayed.json`
+- **Type**: JSON
+- **Size**: 3101 bytes (29 lines, ~302 words)
+- **Last Modified**: 2025-11-18T08:15:27.000Z
+
+## Original Source
+
+```json
+{
+  "docs": "This task will watch for new order fulfillments, waiting a configurable number of days after each one. When the waiting period is over, if the fulfillment's status matches an item in the list, this task will send an event to Klaviyo, allowing you to use Klaviyo to contact the customer appropriately.\r\n\r\nConfigure the \"Qualifying fulfillment statuses\" option with values [from Shopify's \"shipment_status\" documentation](https://help.shopify.com/en/api/reference/shipping-and-fulfillment/fulfillment#shipment-status-property-2019-07).\r\n\r\nEnable \"Test mode\" to make available a \"Run task\" button - press this button to have Mechanic send a test event to Klaviyo, allowing you to verify that everything's connected properly.",
+  "halt_action_run_sequence_on_error": false,
+  "name": "Send an event to Klaviyo when a fulfillment is delayed",
+  "online_store_javascript": null,
+  "options": {
+    "test_mode__boolean": null,
+    "qualifying_fulfillment_statuses__array_required": [
+      "in_transit",
+      "failure",
+      "attempted_delivery"
+    ],
+    "klaviyo_api_token__required": null,
+    "klaviyo_event_name__required": "Fulfillment delayed or failed",
+    "days_to_wait_before_checking__number_required": 5
+  },
+  "order_status_javascript": null,
+  "perform_action_runs_in_sequence": false,
+  "script": "{% if options.test_mode__boolean or event.preview %}\n  {% capture order_json %}\n    {\n      \"name\": \"#1234\",\n      \"email\": \"customer@example.com\",\n      \"fulfillments\": [\n        {\n          \"shipment_status\": {{ options.qualifying_fulfillment_statuses__array_required[0] | json }}\n        }\n      ]\n    }\n  {% endcapture %}\n  {% assign order = order_json | parse_json %}\n{% else %}\n  {% assign order = order.reload %}\n{% endif %}\n\n{% assign fulfillments_qualify = false %}\n\n{% for fulfillment in order.fulfillments %}\n  {% if options.qualifying_fulfillment_statuses__array_required contains fulfillment.shipment_status %}\n    {% assign fulfillments_qualify = true %}\n  {% endif %}\n{% endfor %}\n\n{% if fulfillments_qualify %}\n  {% assign klaviyo_data = hash %}\n  {% assign klaviyo_data[\"token\"] = options.klaviyo_api_token__required %}\n  {% assign klaviyo_data[\"event\"] = options.klaviyo_event_name__required %}\n  {% assign klaviyo_data[\"customer_properties\"] = hash %}\n  {% assign klaviyo_data[\"customer_properties\"][\"$email\"] = order.email %}\n  {% assign klaviyo_data[\"properties\"] = hash %}\n  {% assign klaviyo_data[\"properties\"][\"order_name\"] = order.name %}\n\n  {% action \"http\" %}\n    {\n      \"method\": \"get\",\n      \"url\": \"https://a.klaviyo.com/api/track?data={{ klaviyo_data | json | base64 }}\"\n    }\n  {% endaction %}\n{% endif %}",
+  "subscriptions": [
+    "shopify/orders/fulfilled+5.days"
+  ],
+  "subscriptions_template": "{% if options.test_mode__boolean %}\n  mechanic/user/trigger\n{% else %}\n  shopify/orders/fulfilled+{{ options.days_to_wait_before_checking__number_required | default: 5 }}.days\n{% endif %}",
+  "tags": [
+    "External API",
+    "Fulfillment"
+  ]
+}
+
+```
+
+## High-Level Overview
+
+This JSON file contains configuration data with 11 top-level keys. Name: "Send an event to Klaviyo when a fulfillment is delayed". 
+
+## Detailed Analysis
+
+**JSON Structure:**
+
+- `docs`: string
+- `halt_action_run_sequence_on_error`: boolean
+- `name`: string
+- `online_store_javascript`: object
+- `options`: object
+- `order_status_javascript`: object
+- `perform_action_runs_in_sequence`: boolean
+- `script`: string
+- `subscriptions`: Array
+- `subscriptions_template`: string
+
+## Key Components
+
+See detailed analysis above for component breakdown.
+
+## Usage and Examples
+
+Usage depends on the project context. See related files for integration examples.
+
+## Dependencies and Related Files
+
+No explicit dependencies detected.
+
+## Security and Performance Notes
+
+No obvious security concerns detected in automated scan.
+
+## Testing and Validation
+
+Testing should be performed according to project standards.

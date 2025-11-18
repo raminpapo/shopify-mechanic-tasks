@@ -1,0 +1,184 @@
+# script.liquid
+
+## File Metadata
+
+- **Path**: `docs/manage-tagging-for-a-time-limited-membership-product/script.liquid`
+- **Type**: Liquid Template
+- **Size**: 4640 bytes (143 lines, ~487 words)
+- **Last Modified**: 2025-11-18T08:15:27.000Z
+
+## Original Source
+
+```liquid
+{% comment %}
+  A preference on option order:
+
+  {{ options.membership_product_title__required }}
+  {{ options.membership_tag__required }}
+  {{ options.days_to_wait_before_untagging__number_required }}
+  {{ options.remove_tag_immediately_for_cancelled_orders__boolean }}
+{% endcomment %}
+
+{% assign order_includes_membership_product = false %}
+{% if order %}
+  {% assign purchased_product_titles = order.line_items | map: "product" | map: "title" | sort | uniq %}
+
+  {% if options.membership_product_title__required != blank and purchased_product_titles contains options.membership_product_title__required %}
+    {% assign order_includes_membership_product = true %}
+  {% endif %}
+{% endif %}
+
+{% if event.topic == "shopify/orders/paid" %}
+  {% assign days_in_the_future_s = options.days_to_wait_before_untagging__number_required | times: 24 | times: 60 | times: 60 %}
+  {% assign expire_at_s = "now" | date: "%s" | plus: days_in_the_future_s %}
+
+  {% if event.preview %}
+    {% action "shopify" %}
+      mutation {
+        tagsAdd(
+          id: "gid://shopify/Customer/1234567890"
+          tags: {{ options.membership_tag__required | json }}
+        ) {
+          userErrors {
+            field
+            message
+          }
+        }
+      }
+    {% endaction %}
+
+    {% action "event" %}
+      {
+        "topic": "user/memberships/expire",
+        "data": {
+          "membership_tag": {{ options.membership_tag__required | json }},
+          "customer_id": 1234567890
+        },
+        "run_at": {{ expire_at_s | json }},
+        "task_id": {{ task.id | json }}
+      }
+    {% endaction %}
+  {% elsif order_includes_membership_product %}
+    {% assign customer = order.customer.reload %}
+    {% assign customer_tags = customer.tags | split: ", " %}
+    {% unless customer_tags contains options.membership_tag__required %}
+      {% action "shopify" %}
+        mutation {
+          tagsAdd(
+            id: {{ customer.admin_graphql_api_id | json }}
+            tags: {{ options.membership_tag__required | json }}
+          ) {
+            userErrors {
+              field
+              message
+            }
+          }
+        }
+      {% endaction %}
+
+      {% action "event" %}
+        {
+          "topic": "user/memberships/expire",
+          "data": {
+            "membership_tag": {{ options.membership_tag__required | json }},
+            "customer_id": {{ customer.id | json }}
+          },
+          "run_at": {{ expire_at_s | json }},
+          "task_id": {{ task.id | json }}
+        }
+      {% endaction %}
+    {% endunless %}
+  {% endif %}
+{% elsif event.topic == "shopify/orders/updated" and options.remove_tag_immediately_for_cancelled_orders__boolean %}
+  {% if event.preview %}
+    {% action "event" %}
+      {
+        "topic": "user/memberships/expire",
+        "data": {
+          "membership_tag": {{ options.membership_tag__required | json }},
+          "customer_id": {{ order.customer.id | json }}
+        },
+        "task_id": {{ task.id | json }}
+      }
+    {% endaction %}
+  {% elsif order_includes_membership_product %}
+    {% assign customer = order.customer.reload %}
+    {% assign customer_tags = customer.tags | split: ", " %}
+    {% if order.cancelled_at != blank and customer_tags contains options.membership_tag__required %}
+      {% action "event" %}
+        {
+          "topic": "user/memberships/expire",
+          "data": {
+            "membership_tag": {{ options.membership_tag__required | json }},
+            "customer_id": {{ customer.id | json }}
+          },
+          "task_id": {{ task.id | json }}
+        }
+      {% endaction %}
+    {% endif %}
+  {% endif %}
+{% elsif event.topic == "user/memberships/expire" %}
+  {% if event.preview %}
+    {% action "shopify" %}
+      mutation {
+        tagsRemove(
+          id: "gid://shopify/Customer/1234567890" 
+          tags: {{ options.membership_tag__required | json }}
+        ) {
+          userErrors {
+            field
+            message
+          }
+        }
+      }
+    {% endaction %}
+  {% elsif event.data.membership_tag == options.membership_tag__required %}
+    {% assign customer = shop.customers[event.data.customer_id] %}
+    {% assign customer_tags = customer.tags | split: ", " %}
+    {% if customer_tags contains options.membership_tag__required %}
+      {% action "shopify" %}
+        mutation {
+          tagsRemove(
+            id: {{ customer.admin_graphql_api_id | json }}
+            tags: {{ options.membership_tag__required | json }}
+          ) {
+            userErrors {
+              field
+              message
+            }
+          }
+        }
+      {% endaction %}
+    {% endif %}
+  {% endif %}
+{% endif %}
+
+```
+
+## High-Level Overview
+
+Source file containing 143 lines of code.
+
+## Detailed Analysis
+
+Detailed analysis varies by file type. See source code above for full content.
+
+## Key Components
+
+See detailed analysis above for component breakdown.
+
+## Usage and Examples
+
+Usage depends on the project context. See related files for integration examples.
+
+## Dependencies and Related Files
+
+No explicit dependencies detected.
+
+## Security and Performance Notes
+
+No obvious security concerns detected in automated scan.
+
+## Testing and Validation
+
+Testing should be performed according to project standards.

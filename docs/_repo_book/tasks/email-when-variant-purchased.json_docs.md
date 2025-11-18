@@ -1,0 +1,78 @@
+# email-when-variant-purchased.json
+
+## File Metadata
+
+- **Path**: `tasks/email-when-variant-purchased.json`
+- **Type**: JSON
+- **Size**: 1686 bytes (26 lines, ~168 words)
+- **Last Modified**: 2025-11-18T08:15:27.000Z
+
+## Original Source
+
+```json
+{
+  "docs": "This task allows you to send an email to someone when a certain variant is purchased. Requires the variant ID.\n\nThis task requires that you enter the variant ID. You can find the variant id using this method: \r\nhttps://help.shopify.com/en/themes/customization/products/variants/find-variant-id",
+  "halt_action_run_sequence_on_error": false,
+  "name": "Email someone when a certain variant is purchased",
+  "online_store_javascript": null,
+  "options": {
+    "email_address__required": null,
+    "email_subject__required": null,
+    "email_body__multiline_required": null,
+    "reply_to_email_address": null,
+    "variant_id__number_required": null
+  },
+  "order_status_javascript": null,
+  "perform_action_runs_in_sequence": false,
+  "script": "{% capture email_action %}\n  {\n    \"action\": {\n      \"type\": \"email\",\n      \"options\": {\n        \"to\": {{ options.email_address__required | json }},\n        \"subject\": {{ options.email_subject__required | json }},\n        \"body\": {{ options.email_body__multiline_required | strip | newline_to_br | json }},\n        \"reply_to\": {{ options.reply_to_email_address | json }},\n        \"from_display_name\": {{ shop.name | json }}\n      }\n    }\n  }\n{% endcapture %}\n\n{% if event.preview %}\n  {{ email_action }}\n{% else %}\n  {% for line_item in order.line_items %}\n    {% if line_item.variant_id == options.variant_id__number_required %}\n      {{ email_action }}\n      {% break %}\n    {% endif %}\n  {% endfor %}\n{% endif %}",
+  "subscriptions": [
+    "shopify/orders/paid"
+  ],
+  "subscriptions_template": "shopify/orders/paid",
+  "tags": [
+    "Email",
+    "Orders",
+    "Products"
+  ]
+}
+
+```
+
+## High-Level Overview
+
+This JSON file contains configuration data with 11 top-level keys. Name: "Email someone when a certain variant is purchased". 
+
+## Detailed Analysis
+
+**JSON Structure:**
+
+- `docs`: string
+- `halt_action_run_sequence_on_error`: boolean
+- `name`: string
+- `online_store_javascript`: object
+- `options`: object
+- `order_status_javascript`: object
+- `perform_action_runs_in_sequence`: boolean
+- `script`: string
+- `subscriptions`: Array
+- `subscriptions_template`: string
+
+## Key Components
+
+See detailed analysis above for component breakdown.
+
+## Usage and Examples
+
+Usage depends on the project context. See related files for integration examples.
+
+## Dependencies and Related Files
+
+No explicit dependencies detected.
+
+## Security and Performance Notes
+
+No obvious security concerns detected in automated scan.
+
+## Testing and Validation
+
+Testing should be performed according to project standards.
